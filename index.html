@@ -500,6 +500,7 @@ a.ib.link{text-decoration:none}
 
 .ia-timer{font:800 13px var(--sans);font-variant-numeric:tabular-nums;padding:5px 8px;border:1px solid var(--pink);border-radius:2px;white-space:nowrap}
 .ia-legend{margin:.1rem 0 .5rem;font-size:.78rem;opacity:.78;word-spacing:.12rem}
+.ia-bg{margin:.5rem 0 0;font-size:.82rem;opacity:.88}
 </style>
 </head>
 <body>
@@ -508,7 +509,7 @@ a.ib.link{text-decoration:none}
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="tabmenu"><span></span><span></span><span></span></button>
     <div id="tabmenu" role="tablist" hidden>
       <button type="button" role="tab" data-tab="home" aria-selected="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="ml">Accueil</span><span class="mc" data-mc="home"></span></button>
-      <button type="button" role="tab" data-tab="ia" aria-selected="false"><span class="sunw mi" aria-hidden="true"><span class="sun"></span></span><span class="ml">Mon IA</span><span class="mc" data-mc="ia"></span></button>
+      <button type="button" role="tab" data-tab="ia" aria-selected="false"><span class="sunw mi" aria-hidden="true"><span class="sun"></span></span><span class="ml">Foxia</span><span class="mc" data-mc="ia"></span></button>
       <button type="button" role="tab" data-tab="map" aria-selected="true"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2z"/><path d="M9 4.5v13M15 6.5v13"/></svg><span class="ml">Carte</span><span class="mc" data-mc="map"></span></button>
       <button type="button" role="tab" data-tab="missions" aria-selected="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4.5h11.5l-2.5 4 2.5 4H6"/></svg><span class="ml">Missions</span><span class="mc" data-mc="missions"></span></button>
       <button type="button" role="tab" data-tab="ach" aria-selected="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6H4.5v1A3.5 3.5 0 0 0 8 10.5M16 6h3.5v1A3.5 3.5 0 0 1 16 10.5M12 13.5V17M8.5 20h7"/></svg><span class="ml">Succès</span><span class="mc" data-mc="ach"></span></button>
@@ -2465,6 +2466,7 @@ function iaStudy(c) {
   if (!ia.courses.includes(c.v)) {
     ia.courses.push(c.v);
     if (c.v === 1) ia.log.push({ r: 'a', t: 'J’ai suivi mon premier cours : ' + c.ex.length + ' façons de demander les choses, que j’ai apprises.\nMaintenant j’apprends aussi toute seule :\n- je repère les mots-clés dans ce que vous me dites\n- je lis le site pour deviner de quoi tu parles\n- quand tu utilises une de mes réponses, je retiens ta phrase\n- je peux te demander de m’entraîner', a: [['quiz', '🎓 M’entraîner', '']] });
+    else if (c.v === 7) ia.log.push({ r: 'a', t: IA_WEB ? '🦊 Je m’appelle Foxia maintenant ! Et j’apprends beaucoup plus vite :\n- je lis les pages par paquets de 10, plus une page à la fois\n- je fais plusieurs choses en même temps : Wikipédia, Wikidata, Reddit, les actus, le web…\n- quand le site est ouvert, j’apprends aussi en fond, toutes les 10 minutes\n- je peux retenir 4 000 choses au lieu de 1 500\nAppuie sur « Apprendre toute seule » pour voir.' : '🦊 Je m’appelle Foxia maintenant !', a: IA_WEB ? [['study', '📚 Apprendre toute seule', '']] : [] });
     else if (c.v === 6) ia.log.push({ r: 'a', t: '🔎 Je peux chercher sur tout le web maintenant, comme sur Google :\n- je te donne les premiers résultats, avec leur site\n- je lis le premier pour te le résumer, et je retiens tout\n- si Wikipédia n’a rien, je cherche sur tout le web toute seule\n- quand j’apprends toute seule, je cherche aussi sur le web ce que je ne savais pas\nEssaie « cherche sur google les meilleurs jeux de 2026 ».', a: [] });
     else if (c.v === 5) ia.log.push({ r: 'a', t: '🌍 J’apprends maintenant ailleurs que dans les encyclopédies. Et je te dis toujours si c’est sûr ou pas :\n- 💬 Reddit : les questions des gens et la réponse la plus votée (pas vérifié)\n- 💬 « Today I learned » sur Reddit, traduit de l’anglais (pas vérifié)\n- 📰 les actus de franceinfo, Le Monde, jeuxvideo.com et Numerama\n- 😂 Le Gorafi : des fausses infos pour rire, et je te préviens que c’est faux\n- 🌐 n’importe quelle page : envoie-moi un lien\nQuand ce n’est pas sûr, tu peux comparer avec Wikipédia.\nEssaie « les actus » ou « qu’en pensent les gens de la raclette ».', a: [] });
     else if (c.v === 4) ia.log.push({ r: 'a', t: '🌐 J’ai trouvé d’autres sources que Wikipédia, et j’apprends aussi dedans toute seule :\n- le Wiktionnaire pour la définition des mots\n- Wikidata pour les faits précis : dates de naissance, population, date de sortie d’un jeu…\n- geo.api.gouv.fr pour les villes de France\n- le calendrier officiel des jours fériés\n- CoinGecko pour le prix des cryptos\n- les pages « date » de Wikipédia pour ce jour-là dans l’histoire\nEssaie « définition de éphémère » ou « quand est né Victor Hugo ».', a: [] });
@@ -2492,7 +2494,8 @@ function iaLvCheck() {
   if (ia.lv && L.lv > ia.lv) ia.log.push({ r: 'a', t: 'Niveau ' + L.lv + ' ! J’ai appris ' + L.n + ' choses. Continue à m’apprendre.', a: [], lvup: 1 });
   if (ia.lv !== L.lv) { ia.lv = L.lv; iaSave(); }
 }
-const iaName = () => { const n = iaMem().filter(m => m.k === 'nom').pop(); return n ? n.t : 'Mon IA'; };
+const IA_FOX = Date.UTC(2026, 11, 6, 15, 30);
+const iaName = () => { const n = iaMem().filter(m => m.k === 'nom' && (m.d || 0) > IA_FOX).pop(); return n ? n.t : 'Foxia'; };
 async function iaPut(o) {
   const n = Object.assign({ d: Date.now(), by: ia.uid || '' }, o);
   if (iaMayWrite()) {
@@ -2568,6 +2571,8 @@ function iaLeft(o) {
 const IA_STOP = new Set('le la les l un une des de du d a au aux et en y je j tu il elle on nous vous ils me m te t se s mon ma mes ton ta tes son sa ses ce cet cette ces c ca cela pour par sur dans avec est es suis sont ai as ne n que qu qui'.split(' ').filter(w => w !== 'ou'));
 const iaStem = w => w.length > 4 ? w.replace(/(es|s|x|e)$/, '') : w.length > 3 ? w.replace(/[sx]$/, '') : w;
 const iaWords = t => norm(t).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w && !IA_STOP.has(w));
+const IA_FC = new Map();
+const iaFeatC = t => { let r = IA_FC.get(t); if (!r) { if (IA_FC.size > 30000) IA_FC.clear(); r = iaFeat(t); IA_FC.set(t, r); } return r; };
 function iaFeat(t) {
   const ws = iaWords(t).map(iaStem), f = new Map(), add = (k, v) => f.set(k, (f.get(k) || 0) + v);
   ws.forEach((w, k) => {
@@ -2581,7 +2586,7 @@ function iaIndex() {
   if (iaIdx && iaIdx.rev === ia.rev) return iaIdx;
   iaCoursePat();
   const docs = [];
-  for (const m of iaMem()) if (m.k === 'ex' || m.k === 'fait') { docs.push(Object.assign({ m }, iaFeat(m.t))); if (m.p && typeof m.p === 'string' && !m.neg) docs.push(Object.assign({ m, pat: 1 }, iaFeat(m.p))); }
+  for (const m of iaMem()) if (m.k === 'ex' || m.k === 'fait') { docs.push(Object.assign({ m }, iaFeatC(m.t))); if (m.p && typeof m.p === 'string' && !m.neg) docs.push(Object.assign({ m, pat: 1 }, iaFeat(m.p))); }
   const df = new Map(); for (const d of docs) for (const k of d.f.keys()) df.set(k, (df.get(k) || 0) + 1);
   const N = docs.length, idf = k => Math.log((N + 2) / ((df.get(k) || 0) + 1)) + 1;
   const vec = f => { const v = new Map(); let n = 0; for (const [k, x] of f) { const y = x * idf(k); v.set(k, y); n += y * y; } n = Math.sqrt(n) || 1; for (const [k, y] of v) v.set(k, y / n); return v; };
@@ -2592,7 +2597,7 @@ function iaIndex() {
     if (!m.s) continue;
     const g = iaTarget(m), k = iaKey(g); gOf.set(k, g);
     for (const r0 of m.t.toLowerCase().split(/[^a-zà-ÿœæ0-9]+/)) { const st = iaStem(norm(r0)); if (st && !surf.has(st)) surf.set(st, r0); }
-    for (const w of new Set(iaFeat(m.t).ws)) if (w.length > 2) { n.set(w, (n.get(w) || 0) + 1); const t = nT.get(w) || new Map(); t.set(k, (t.get(k) || 0) + 1); nT.set(w, t); }
+    for (const w of new Set(iaFeatC(m.t).ws)) if (w.length > 2) { n.set(w, (n.get(w) || 0) + 1); const t = nT.get(w) || new Map(); t.set(k, (t.get(k) || 0) + 1); nT.set(w, t); }
   }
   const kw = new Map();
   for (const [w, t] of nT) for (const [k, c] of t) { const pur = c / n.get(w); if (c >= 2 && pur >= .85) kw.set(w, { k, g: gOf.get(k), c, pur, word: surf.get(w) || w }); }
@@ -2969,7 +2974,13 @@ function iaW() {
   if (!IA_W || !Array.isArray(IA_W.e)) IA_W = { e: [], q: [], done: [], last: 0, n: 0 };
   return IA_W;
 }
-function iaWSave() { const W = iaW(); if (W.e.length > 1500) W.e = W.e.slice(-1500); W.q = W.q.slice(-300); W.done = W.done.slice(-3000); try { localStorage.setItem(IA_WLS, JSON.stringify(W)); } catch (e) {} }
+function iaWSave() {
+  clearTimeout(iaWSave.t); iaWSave.t = 0;
+  const W = iaW(); if (W.e.length > 4000) W.e = W.e.slice(-4000); W.q = W.q.slice(-300); W.done = W.done.slice(-9000);
+  /* the phone's storage is full: she forgets the oldest things rather than everything new */
+  for (let k = 0; k < 8; k++) { try { localStorage.setItem(IA_WLS, JSON.stringify(W)); return; } catch (e) { if (W.e.length < 50) return; W.e = W.e.slice(Math.ceil(W.e.length * .12)); ia.rev++; } }
+}
+const iaWSaveSoon = () => { if (!iaWSave.t) iaWSave.t = setTimeout(iaWSave, 700); };
 const iaWKey = t => norm(String(t || '')).replace(/[^a-z0-9]+/g, ' ').trim();
 /* keep a page she read: two ways to ask for it, the same answer */
 function iaWebAdd(pg, url, more) {
@@ -2979,14 +2990,16 @@ function iaWebAdd(pg, url, more) {
   if (old >= 0) W.e.splice(old, 1);
   const e = Object.assign({ i: ++W.n, t, x, u: url || '', d: Date.now() }, more || {}); W.e.push(e);
   if (!W.done.includes(k)) W.done.push(k);
-  ia.rev++; iaWSave(); return e;
+  ia.rev++; iaWSaveSoon(); return e;
 }
 function iaWebDrop(title) { const W = iaW(), k = iaWKey(title), n = W.e.length; W.e = W.e.filter(e => iaWKey(e.t) !== k); if (W.e.length !== n) { ia.rev++; iaWSave(); return true; } return false; }
 const IA_SRCN = { wiki: 'Wikipédia', wikt: 'Wiktionnaire', wd: 'Wikidata', geo: 'geo.api.gouv.fr', jour: 'Wikipédia' };
 const iaNeed = t => iaWords(String(t || '').replace(/\s*\(.*\)$/, '')).filter(w => w.length > 2).map(iaStem);
 function iaWebMem() {
   if (!IA_WEB) return [];
-  return iaW().e.flatMap(e => {
+  if (iaWebMem.c && iaWebMem.r === ia.rev) return iaWebMem.c;
+  iaWebMem.r = ia.rev;
+  return iaWebMem.c = iaW().e.flatMap(e => {
     if (e.nomem) return [];
     const b = e.t.replace(/\s*\(.*\)$/, ''), src = e.s || 'wiki';
     const a = iaWebAns(e);
@@ -3019,40 +3032,6 @@ async function iaReadPage(title) {
 /* curiosity: pages like the one she just read */
 async function iaCurious(title, n) {
   try { const sr = await iaGet('https://fr.wikipedia.org/w/api.php?action=query&list=search&srlimit=' + (n + 2) + '&format=json&origin=*&srsearch=' + encodeURIComponent('morelike:' + title)); for (const h of ((sr && sr.query && sr.query.search) || []).slice(0, n)) iaQueue(h.title); } catch (e) {}
-}
-async function iaSelfStudy(n, auto) {
-  if (!IA_WEB || ia.study) return;
-  const W = iaW(), got = [];
-  let fails = 0, k = 0;
-  const msg = { r: 'a', t: '📚 Je commence à apprendre toute seule sur internet…', a: [['stopstudy', 'Arrêter', '']], study: 1 };
-  ia.study = { stop: false }; ia.log.push(msg); iaSave(); iaRender(true);
-  const today = new Date().toDateString();
-  if (W.dayDone !== today) { try { const now = new Date(), t = await iaHistDay(now.getDate(), now.getMonth() + 1, true); if (t) got.push('ce ' + now.getDate() + ' ' + IA_MOISF[now.getMonth()] + ' dans l’histoire'); W.dayDone = today; iaWSave(); } catch (x) {} }
-  if (!W.feries) { try { await iaFeries(); got.push('les jours fériés'); } catch (x) {} }
-  const paint = cur => { msg.t = '📚 J’apprends toute seule sur internet… ' + k + ' / ' + n + (cur ? '\nEn ce moment : « ' + cur + ' »' : ''); iaPaintMsg(msg); };
-  while (k < n && !ia.study.stop && fails < 4) {
-    if (document.hidden) { await new Promise(r => setTimeout(r, 3000)); continue; }
-    try {
-      if (k % 2 === 1) { const i = W.ot || 0, f = IA_OTHER[i % IA_OTHER.length]; W.ot = i + 1; const l = await f(paint); got.push(...l); if (l.length) fails = 0; } else {
-      const title = await iaNextPage(); paint(title || 'une page au hasard');
-      const e = await iaReadPage(title);
-      if (e) {
-        got.push(e.t); fails = 0; if (got.length % 2) await iaCurious(e.t, 2);
-        if (e.q) { paint('les faits de « ' + e.t + ' » (Wikidata)'); try { const F = await iaLearnFacts(e.q, e.t); if (F.length) got.push(F.length + ' fait' + (F.length > 1 ? 's' : '') + ' sur ' + e.t + ' (Wikidata)'); } catch (x) {} }
-        if (got.length % 3 === 0) { const word = (e.x.toLowerCase().match(/[a-zà-ÿœæ]{8,}/g) || []).find(w => !iaW().done.includes(iaWKey('mot:' + w)) && !iaVocab().has(norm(w))); if (word) { paint('le mot « ' + word + ' » (Wiktionnaire)'); try { const wd = await iaLearnWord(word); if (wd) got.push('le mot « ' + wd.t + ' » (Wiktionnaire)'); } catch (x) {} } }
-      }
-      }
-    } catch (x) { fails++; }
-    k++; paint('');
-    await new Promise(r => setTimeout(r, 1200));
-  }
-  W.last = Date.now(); iaWSave();
-  const stopped = ia.study.stop; ia.study = null;
-  msg.a = []; msg.study = 0;
-  msg.t = got.length ? '📚 ' + (auto ? 'Pendant que tu étais là, j’ai' : 'J’ai') + ' appris ' + got.length + ' chose' + (got.length > 1 ? 's' : '') + ' toute seule sur internet :\n' + got.slice(0, 12).map(t => '- ' + t).join('\n') + (got.length > 12 ? '\n- et ' + (got.length - 12) + ' autres' : '') + '\nJe les saurai même sans internet.'
-    : fails ? '📚 Je n’ai pas réussi à aller sur internet. Je réessaierai plus tard.' : '📚 ' + (stopped ? 'D’accord, j’arrête.' : 'Rien de nouveau cette fois.');
-  if (got.length) msg.a = [['study', '📚 Continuer à apprendre', '']];
-  iaSave(); iaRender(true);
 }
 function iaPaintMsg(m) {
   const k = ia.log.indexOf(m), box = document.querySelector('#iaLog [data-k="' + k + '"]');
@@ -3178,15 +3157,16 @@ function iaWdTime(v) {
   const y = +m[2], bc = m[1] === '-', yt = bc ? y + ' av. J.-C.' : String(y);
   return v.precision >= 11 && +m[4] ? (+m[4] === 1 ? '1er' : +m[4]) + ' ' + IA_MOISF[+m[3] - 1] + ' ' + yt : v.precision === 10 && +m[3] ? IA_MOISF[+m[3] - 1] + ' ' + yt : yt;
 }
-async function iaWdFacts(qid, name) {
-  const r = await iaGet('https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims|labels&languages=fr&format=json&origin=*&ids=' + qid), E = r && r.entities && r.entities[qid];
+async function iaWdFacts(qid, name, pre) {
+  const r = pre ? null : await iaGet('https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims|labels&languages=fr&format=json&origin=*&ids=' + qid), E = pre ? pre.E : r && r.entities && r.entities[qid];
   if (!E || !E.claims) return [];
   const n = (E.labels && E.labels.fr && E.labels.fr.value) || name, C = E.claims;
   const best = p => { const l = (C[p] || []).filter(c => c.rank !== 'deprecated' && c.mainsnak && c.mainsnak.datavalue); const pr = l.filter(c => c.rank === 'preferred'); return pr.length ? pr : l; };
   const ids = new Set();
   for (const [p] of IA_WDP.concat([['P19'], ['P20']])) for (const c of best(p).slice(0, 3)) { const v = c.mainsnak.datavalue.value; if (v && v.id) ids.add(v.id); }
-  let L = {};
-  if (ids.size) { const lr = await iaGet('https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels&languages=fr&format=json&origin=*&ids=' + [...ids].slice(0, 50).join('|')); for (const [k, x] of Object.entries((lr && lr.entities) || {})) L[k] = x.labels && x.labels.fr && x.labels.fr.value; }
+  if (pre && pre.refs) return [...ids];
+  let L = pre ? pre.L : {};
+  if (!pre && ids.size) { const lr = await iaGet('https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels&languages=fr&format=json&origin=*&ids=' + [...ids].slice(0, 50).join('|')); for (const [k, x] of Object.entries((lr && lr.entities) || {})) L[k] = x.labels && x.labels.fr && x.labels.fr.value; }
   const lab = v => v && v.id ? L[v.id] || '' : '', out = [];
   const one = p => { const c = best(p)[0]; return c ? c.mainsnak.datavalue.value : null; };
   for (const [p, what, asks] of IA_WDP) {
@@ -3212,7 +3192,7 @@ const IA_FAITQ = [[/\b(ou|où) (est|etait|était) (ne|née|nee|né)\b|lieu de na
 const IA_ROUTES = [[/\b(definition|definis|signifie|signification|sens du mot|le mot)\b|veut dire/, () => iaDefineAsk], [/\bferi/, () => iaFerie], [/\b(bitcoin|btc|ethereum|crypto|cryptos|dogecoin|solana|litecoin|cardano)\b/, () => iaCrypto],
   [/dans l histoire|ephemeride|s est il passe|s est passe|ce jour la/, () => iaDayAsk], [/code postal|\b(departement|region) (de|d)\b|\bcommune de\b/, () => iaCommune]];
 function iaRoute(low) {
-  const r = IA_ROUTES.find(([re]) => re.test(low)); if (r) return [0, r[1]()];
+  const r = IA_ROUTES.find(([re, , ok]) => re.test(low) && (!ok || ok(low))); if (r) return [0, r[1]()];
   return IA_FAITQ.some(([re]) => re.test(low)) && /\b(quand|ou|qui|quel|quelle|combien|date|population|capitale|metier|nationalite|superficie|monnaie|auteur|fondateur|developpeur|createur)\b/.test(low) ? [0, iaFact] : null;
 }
 const iaTok = w => norm(w).replace(/^(d|l|qu|j|n|s|c) /, '').replace(/[^a-z0-9]/g, '');
@@ -3551,6 +3531,106 @@ async function iaStudyWeb(paint) {
 IA_OTHER.splice(2, 0, iaStudyWeb); IA_OTHER.push(iaStudyWeb);
 IA_ROUTES.push([/\b(cherche|recherche|regarde|trouve)\b.*\bsur (internet|wikipedia)\b/, () => iaWiki], [/\bgoogle\b|recherche (web|internet)|\b(cherche|recherche|regarde|trouve)\b.*\b(sur (le|tout le) web|partout|sur tout internet)\b/, () => iaWebSearch]);
 if (IA_WEB) IA_SKILLS.web = ['🔎 Chercher sur tout le web (comme Google)', iaWebSearch];
+/* ---------- learning fast: many pages per request, several sources at the same time ---------- */
+const IA_WQ = 'https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=extracts|pageprops|info&inprop=url&exintro=1&explaintext=1&exsentences=4&exlimit=20&ppprop=wikibase_item|disambiguation&';
+const IA_WDAPI = 'https://www.wikidata.org/w/api.php?action=wbgetentities&languages=fr&format=json&origin=*&';
+async function iaWikiMany(params) {
+  const r = await iaGet(IA_WQ + params, 12000);
+  return ((r && r.query && r.query.pages) || []).filter(p => p && !p.missing && p.title && p.extract && p.extract.length > 40 && !(p.pageprops && 'disambiguation' in p.pageprops));
+}
+function iaKeepWiki(p) {
+  if (iaW().done.includes(iaWKey(p.title))) return null;
+  return iaWebAdd({ title: p.title, extract: p.extract }, p.canonicalurl || p.fullurl || '', p.pageprops && p.pageprops.wikibase_item ? { q: p.pageprops.wikibase_item } : null);
+}
+async function iaWdMany(list) {
+  const L0 = list.filter(e => e && e.q).slice(0, 40); if (!L0.length) return 0;
+  const r = await iaGet(IA_WDAPI + 'props=claims|labels&ids=' + L0.map(e => e.q).join('|'), 15000), ents = (r && r.entities) || {};
+  const ids = new Set();
+  for (const e of L0) { const E = ents[e.q]; if (E && E.claims) for (const x of await iaWdFacts(e.q, e.t, { E, refs: 1 })) ids.add(x); }
+  const all = [...ids].slice(0, 200), L = {};
+  await Promise.allSettled(Array.from({ length: Math.ceil(all.length / 50) }, (_, i) => iaGet(IA_WDAPI + 'props=labels&ids=' + all.slice(i * 50, i * 50 + 50).join('|'))
+    .then(lr => { for (const [k, x] of Object.entries((lr && lr.entities) || {})) L[k] = x.labels && x.labels.fr && x.labels.fr.value; })));
+  let n = 0;
+  for (const e of L0) { const E = ents[e.q]; if (!E || !E.claims) continue; for (const f of await iaWdFacts(e.q, e.t, { E, L })) if (iaWebAdd({ title: f.n + ' — ' + f.what, extract: f.txt }, 'https://www.wikidata.org/wiki/' + e.q, { s: 'wd', n: f.n, p: f.asks, prop: f.p })) n++; }
+  return n;
+}
+const IA_OKIND = { iaStudyReddit: 'reddit', iaStudyNews: 'actu', iaStudyTil: 'til', iaStudyGorafi: 'gorafi', iaStudyWeb: 'web' };
+const IA_KINDS = [['wiki', 'page Wikipédia', 'pages Wikipédia'], ['wd', 'fait précis (Wikidata)', 'faits précis (Wikidata)'], ['wikt', 'mot (Wiktionnaire)', 'mots (Wiktionnaire)'],
+  ['actu', 'actu', 'actus'], ['reddit', 'question Reddit et sa réponse', 'questions Reddit et leur réponse'], ['til', 'anecdote Reddit (traduite)', 'anecdotes Reddit (traduites)'],
+  ['gorafi', 'fausse info du Gorafi', 'fausses infos du Gorafi'], ['web', 'page trouvée sur le web', 'pages trouvées sur le web'], ['jour', 'jour dans l’histoire', 'jours dans l’histoire'], ['feries', 'calendrier des jours fériés', 'calendriers des jours fériés']];
+/* one round: ~10 Wikipédia pages and another source at the same time, then their facts and two words */
+async function iaRound(paint, k) {
+  const W = iaW(), C = {}, ex = [], add = (kind, t) => { C[kind] = (C[kind] || 0) + 1; if (t) ex.push(t); }, mode = (k + 2) % 3;
+  const wiki = async () => {
+    let pages = [], seeds = [];
+    if (mode === 0) {
+      const qs = W.q.splice(0, 3); seeds = IA_SEEDS.filter(t => !W.done.includes(iaWKey(t))).slice(0, 7); iaWSaveSoon();
+      paint('Wikipédia : ' + (qs.concat(seeds).slice(0, 3).join(', ') || 'ma liste'));
+      const R = await Promise.allSettled([seeds.length ? iaWikiMany('titles=' + encodeURIComponent(seeds.join('|'))) : Promise.resolve([]), ...qs.map(q => iaWikiMany('generator=search&gsrlimit=1&gsrsearch=' + encodeURIComponent(q)))]);
+      if (R.every(x => x.status === 'rejected')) throw new Error('internet');
+      pages = R.flatMap(x => x.status === 'fulfilled' ? x.value : []);
+    } else if (mode === 2) {
+      const last = W.e.filter(e => !e.s).slice(-8), t = last.length ? last[iaRand(last.length)].t : 'Jeu vidéo';
+      paint('Wikipédia : des pages comme « ' + t + ' »');
+      pages = await iaWikiMany('generator=search&gsrlimit=10&gsrsearch=' + encodeURIComponent('morelike:' + t));
+    }
+    if (mode === 1 || !pages.filter(p => !W.done.includes(iaWKey(p.title))).length) { paint('Wikipédia : 10 pages au hasard'); pages = await iaWikiMany('generator=random&grnnamespace=0&grnlimit=10'); }
+    const kept = pages.map(iaKeepWiki).filter(Boolean);
+    seeds.forEach(t => { const x = iaWKey(t); if (!W.done.includes(x)) W.done.push(x); });
+    return kept;
+  };
+  const oi = W.ot || 0, other = IA_OTHER[oi % IA_OTHER.length]; W.ot = oi + 1;
+  const [A, B] = await Promise.allSettled([wiki(), other(paint)]);
+  if (A.status === 'rejected' && B.status === 'rejected') throw A.reason;
+  const pages = A.status === 'fulfilled' ? A.value : [];
+  pages.forEach(e => add('wiki', e.t));
+  if (B.status === 'fulfilled') B.value.forEach(t => add(IA_OKIND[other.name] || 'web', t));
+  const words = [];
+  for (const e of pages) { if (words.length >= 2) break; const w = (e.x.toLowerCase().match(/[a-zà-ÿœæ]{9,}/g) || []).find(x => !words.includes(x) && !W.done.includes(iaWKey('mot:' + x)) && !iaVocab().has(norm(x))); if (w) words.push(w); }
+  if (pages.length) paint('les faits précis de ' + pages.length + ' pages (Wikidata)' + (words.length ? ' et ' + words.length + ' mots (Wiktionnaire)' : ''));
+  const [F, ...Ws] = await Promise.allSettled([iaWdMany(pages), ...words.map(iaLearnWord)]);
+  if (F.status === 'fulfilled') for (let i = 0; i < F.value; i++) add('wd');
+  Ws.forEach(x => { if (x.status === 'fulfilled' && x.value) add('wikt', 'le mot « ' + x.value.t + ' »'); });
+  return { C, ex };
+}
+const iaSecs = s => s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
+async function iaSelfStudy(n, auto) {
+  if (!IA_WEB || ia.study) return;
+  const W = iaW(), C = {}, ex = [], t0 = Date.now(), total = () => Object.values(C).reduce((a, b) => a + b, 0);
+  let fails = 0, k = 0;
+  const msg = { r: 'a', t: '📚 Je commence à apprendre toute seule sur internet…', a: [['stopstudy', 'Arrêter', '']], study: 1 };
+  ia.study = { stop: false }; ia.log.push(msg); iaSave(); iaRender(true);
+  const paint = cur => { msg.t = '📚 J’apprends toute seule sur internet… tour ' + Math.min(k + 1, n) + ' sur ' + n + ', déjà ' + total() + ' chose' + (total() > 1 ? 's' : '') + ' apprise' + (total() > 1 ? 's' : '') + (cur ? '\nEn ce moment : ' + cur : ''); iaPaintMsg(msg); };
+  const today = new Date().toDateString(), pre = [];
+  if (W.dayDone !== today) pre.push((async () => { const now = new Date(), t = await iaHistDay(now.getDate(), now.getMonth() + 1, true); if (t) { C.jour = 1; ex.push('ce ' + now.getDate() + ' ' + IA_MOISF[now.getMonth()] + ' dans l’histoire'); } W.dayDone = today; })());
+  if (!W.feries) pre.push(iaFeries().then(() => { C.feries = 1; }));
+  await Promise.allSettled(pre);
+  while (k < n && !ia.study.stop && fails < 3) {
+    if (document.hidden) { await new Promise(r => setTimeout(r, 3000)); continue; }
+    try { const r = await iaRound(paint, (W.rk = (W.rk || 0) + 1)); for (const [a, b] of Object.entries(r.C)) C[a] = (C[a] || 0) + b; ex.push(...r.ex); fails = 0; } catch (x) { fails++; }
+    k++; paint('');
+    await new Promise(r => setTimeout(r, 250));
+  }
+  W.last = Date.now(); iaWSave();
+  const stopped = ia.study.stop, N = total(); ia.study = null;
+  msg.a = []; msg.study = 0;
+  const pick = ex.slice(); const eg = []; while (eg.length < 4 && pick.length) eg.push(pick.splice(iaRand(pick.length), 1)[0]);
+  msg.t = N ? '📚 ' + (auto ? 'Pendant que tu étais là, j’ai' : 'J’ai') + ' appris ' + fmt(N) + ' chose' + (N > 1 ? 's' : '') + ' toute seule en ' + iaSecs(Math.max(1, Math.round((Date.now() - t0) / 1000))) + ' :\n'
+      + IA_KINDS.filter(([x]) => C[x]).map(([x, one, many]) => '- ' + fmt(C[x]) + ' ' + (C[x] > 1 ? many : one)).join('\n') + (eg.length ? '\nPar exemple : ' + eg.join(' ; ') + '.' : '') + '\nJe les saurai même sans internet.'
+    : fails ? '📚 Je n’ai pas réussi à aller sur internet. Je réessaierai plus tard.' : '📚 ' + (stopped ? 'D’accord, j’arrête.' : 'Rien de nouveau cette fois.');
+  if (N) msg.a = [['study', '📚 Continuer à apprendre', '']];
+  iaSave(); iaRender(true);
+}
+/* while the site is open, a round in the background every 10 minutes (once she has studied, and unless paused) */
+async function iaBgTick() {
+  const W = iaW();
+  if (!IA_WEB || ia.study || ia.bgBusy || document.hidden || W.bgOff || !W.last || Date.now() - (W.bgLast || 0) < 10 * 60e3) return;
+  ia.bgBusy = 1; W.bgLast = Date.now();
+  try { const r = await iaRound(() => {}, (W.rk = (W.rk || 0) + 1)); W.bgN = (W.bgN || 0) + Object.values(r.C).reduce((a, b) => a + b, 0); } catch (e) {}
+  ia.bgBusy = 0; iaWSave();
+}
+if (IA_WEB) setInterval(iaBgTick, 60e3);
+IA_ROUTES.push([/^(c est qui|qui est|qui etait|c est quoi|qu est ce que c est|qu est ce qu (un|une))\b/, () => iaWiki, low => { const ws = iaWords(low).filter(w => w.length > 2); return ws.length > 0 && !ws.every(w => iaNames().has(w)); }]);
 /* ---- lui parler ---- */
 const iaSay = (t, a, extra) => Object.assign({ r: 'a', t, a: a || [] }, extra || {});
 async function iaRun(g, u, best) {
@@ -3619,11 +3699,12 @@ async function iaReply(t) {
     await iaLearn(q, { a: t });
     return iaSay('Merci, c’est retenu. Si on me redemande « ' + q + ' », je répondrai ça.');
   }
-  if (IA_WEB && /\b(apprends?|entraine[- ]toi|etudie|instruis[- ]toi|renseigne[- ]toi)\b.*\b(toute? seule?|seule?|par toi[- ]meme|sur internet|tout seul)\b/.test(low)) { setTimeout(() => iaSelfStudy(20), 300); return iaSay('D’accord, je vais lire sur internet toute seule. Tu peux continuer à me parler pendant ce temps.'); }
+  if (IA_WEB && /\b(apprends?|entraine[- ]toi|etudie|instruis[- ]toi|renseigne[- ]toi)\b.*\b(toute? seule?|seule?|par toi[- ]meme|sur internet|tout seul)\b/.test(low)) { setTimeout(() => iaSelfStudy(8), 300); return iaSay('D’accord, je vais lire sur internet toute seule. Tu peux continuer à me parler pendant ce temps.'); }
   let m = /^(?:retiens|apprends|souviens[- ]toi|note|sache)\s*(?:bien\s*)?(?:que|qu’|qu'|:|de)?\s*(.{3,})$/i.exec(t.trim());
   if (m) { await iaPut({ k: 'fait', t: m[1].trim().replace(/^./, x => x.toUpperCase()) }); return iaSay('C’est retenu : « ' + m[1].trim() + ' ».'); }
   m = /^(?:tu t’appell?es?|tu t'appell?es?|ton nom (?:est|sera|c’est|c'est)|je t’appelle|je t'appelle|appelle[- ]toi)\s+(.{1,30})$/i.exec(t.trim());
   if (m) { const n = m[1].replace(/[.!]+$/, '').trim(); await iaPut({ k: 'nom', t: n }); return iaSay('D’accord, je m’appelle ' + n + ' maintenant.'); }
+  if (/^(comment tu t appell?es?|tu t appell?es? comment|c est quoi ton (petit )?nom|quel est ton (petit )?nom|ton nom|t es qui|qui es[- ]tu|tu es qui|presente[- ]toi)\b/.test(low)) { const nm = iaName(); return iaSay('Je m’appelle ' + nm + (nm === 'Foxia' ? ' 🦊' : '') + '. Je suis ton IA à toi : je tourne sur ton téléphone, sans Claude, et j’apprends toute seule.'); }
   m = /^(?:oublie|efface)\s+(.{2,})$/i.exec(t.trim());
   if (m) {
     const qv = iaFeat(m[1]), I = iaIndex(), v = I.vec(qv.f);
@@ -3672,7 +3753,7 @@ async function iaDo(k, a) {
   if (['show', 'open', 'tour', 'tick'].includes(kind) && m.q && m.g && !m.auto && !m.learned && m.fb !== 0) { m.auto = 1; iaLearn(m.q, m.g, false, 'auto').then(() => iaSave()); }
   if (kind === 'quiz') { m.used = 1; push(iaQuizStart()); return; }
   if (kind === 'more') { m.full = 1; iaSave(); iaRender(); return; }
-  if (kind === 'study') { m.used = 1; iaSelfStudy(20); return; }
+  if (kind === 'study') { m.used = 1; iaSelfStudy(8); return; }
   if (kind === 'websearch') { m.a = m.a.filter(x => x !== a); const o = await iaWebSearch({ text: ref }); push(iaSay(o.t, o.a, o.x || {})); return; }
   if (kind === 'compare') { m.a = m.a.filter(x => x !== a); const o = await iaWiki({ text: ref, raw: iaWords(ref) }); push(iaSay('🔍 Pour comparer :\n' + o.t, o.a, o.x || {})); return; }
   if (kind === 'stopstudy') { if (ia.study) ia.study.stop = true; return; }
@@ -3746,7 +3827,7 @@ const IA_STARTERS = IA_WEB ? ['Je fais quoi maintenant ?', 'Météo à Paris', '
 const iaPrefill = t => () => { ia.draft = t; iaRender(true); const x = document.getElementById('iaIn'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } };
 function iaPanel() {
   iaStart(); requestAnimationFrame(iaTick);
-  if (IA_WEB && !ia.study && !ia.autoTried && Date.now() - iaW().last > 12 * 3600e3) { ia.autoTried = 1; setTimeout(() => { if (tab === 'ia') iaSelfStudy(6, true); }, 2500); }
+  if (IA_WEB && !ia.study && !ia.autoTried && Date.now() - iaW().last > 3 * 3600e3) { ia.autoTried = 1; setTimeout(() => { if (tab === 'ia') iaSelfStudy(3, true); }, 2500); }
   const mem = iaMem(), name = iaName(), L = iaLevel(), ta = el('textarea', { id: 'iaIn', rows: '1', placeholder: 'Écris à ' + name + '…', 'aria-label': 'Message pour ' + name, enterkeyhint: 'send',
     oninput: e => { ia.draft = e.target.value; iaGrow(e.target); },
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); iaSend(); } } });
@@ -3769,7 +3850,9 @@ function iaPanel() {
       el('p', { id: 'iaStatus', class: 'ia-st' }, iaStatus(mem)),
       el('div', { class: 'ists' }, stat(exAll.filter(m => !m.neg).length, 'phrases comprises'), stat(facts.length, 'infos retenues'), stat(ticks, 'coches lus'), stat(kws.length, 'mots-clés trouvés seule'), stat(alone, 'phrases apprises seule'), stat(Object.keys(IA_COURSES).length, 'cours suivis'), IA_WEB ? stat(iaW().e.length, 'choses apprises sur internet') : null),
       el('div', { class: 'ia-btns' }, el('button', { class: 'ib', type: 'button', onclick: () => { ia.log.push({ r: 'u', t: 'Entraîne-toi avec moi' }); ia.log.push(iaQuizStart()); iaSave(); iaRender(true); } }, '🎓 L’entraîner maintenant'),
-        IA_WEB ? el('button', { id: 'iaStudyBtn', class: 'ib', type: 'button', disabled: !!ia.study, onclick: () => iaSelfStudy(20) }, ia.study ? '📚 Elle apprend…' : '📚 Apprendre toute seule sur internet') : null),
+        IA_WEB ? el('button', { id: 'iaStudyBtn', class: 'ib', type: 'button', disabled: !!ia.study, onclick: () => iaSelfStudy(8) }, ia.study ? '📚 Elle apprend…' : '📚 Apprendre toute seule sur internet') : null),
+      IA_WEB && iaW().last ? el('p', { class: 'ia-bg' }, iaW().bgOff ? '⏸ L’apprentissage en fond est en pause. ' : '🦊 Quand le site est ouvert, elle apprend aussi en fond, toutes les 10 minutes' + (iaW().bgN ? ' : ' + fmt(iaW().bgN) + ' choses apprises comme ça. ' : '. '),
+        el('button', { class: 'link', type: 'button', onclick: () => { const W = iaW(); W.bgOff = !W.bgOff; iaWSave(); iaRender(); } }, iaW().bgOff ? 'Reprendre' : 'Mettre en pause')) : null,
       IA_WEB && iaW().e.length ? [el('h4', { class: 'ia-h' }, 'Ce qu’elle a appris toute seule sur internet (' + iaW().e.length + ', les 60 derniers)'), el('p', { class: 'ia-legend' }, '✅ sûr   📰 actu   💬 avis de quelqu’un   🌐 page web   😂 faux exprès'), iaW().e.slice(-60).reverse().map(e => el('div', { class: 'row' },
         el('div', { class: 'main' }, el('span', { class: 't' }, e.t), el('span', { class: 's' }, iaSrcTag(e) + ' : ' + iaShort(e.x.replace(/\n/g, ' '), 80) + ', ' + iaDay(e.d))),
         el('button', { class: 'x', type: 'button', 'aria-label': 'Oublier : ' + e.t, onclick: () => { iaWebDrop(e.t); iaRender(); } }, '✕')))] : null,
@@ -3852,7 +3935,7 @@ function homePanel() {
     !store.news85 ? el('div', { class: 'card intro news' }, el('div', { class: 'ihead' }, el('h3', {}, 'Nouveautés'),
         el('button', { id: 'newsX', class: 'x', type: 'button', 'aria-label': 'Fermer', onclick: () => { store.news85 = 1; saveLocal(); renderPanel(); } }, '✕')),
       el('ul', { class: 'steps' },
-        el('li', {}, el('button', { class: 'link strong', type: 'button', onclick: () => setTab('ia') }, 'L’IA'), ' : ton IA à toi, sans Claude, maintenant polyvalente : culture générale, calculs et conversions, heure et dates, minuteur, hasard, jeux et quiz, blagues, anglais. Et elle apprend toute seule.'),
+        el('li', {}, el('button', { class: 'link strong', type: 'button', onclick: () => setTab('ia') }, 'Foxia'), ' : ton IA à toi, sans Claude, maintenant polyvalente : culture générale, calculs et conversions, heure et dates, minuteur, hasard, jeux et quiz, blagues, anglais. Et elle apprend toute seule.'),
         el('li', {}, el('button', { class: 'link strong', type: 'button', onclick: () => openHome('route') }, 'Feuille de route du 100 %'), ' : l’ordre conseillé pour tout finir, avec où tu en es à chaque étape.'),
         el('li', {}, el('button', { class: 'link strong', type: 'button', onclick: () => openHome('argent') }, 'Gagner de l’argent'), ' : comment marche l’argent et les meilleures façons d’en gagner, chapitre par chapitre.'),
         el('li', {}, 'Missions : un avertissement « Avant de lancer cette mission… » sur celles qui font disparaître des choses manquables.'),
@@ -4817,7 +4900,7 @@ function boot(data) {
   initSync();
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).catch(() => {}); })
+Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).catch(() => {}); })
   .catch(err => { console.error(err); $('#loading').hidden = false; $('#loading').textContent = 'Les données de la carte ne se chargent pas. Vérifie ta connexion puis rouvre la page.'; });
 })();
 </script>
