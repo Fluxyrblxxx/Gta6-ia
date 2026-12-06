@@ -496,11 +496,19 @@ a.ib.link{text-decoration:none}
 .send{flex:0 0 46px;height:46px;display:grid;place-items:center;border-radius:2px;background:linear-gradient(135deg,#ff9b3d,#ff3d7f);color:#000}
 .send svg{width:21px;height:21px;fill:#000}
 .send:active{filter:brightness(1.15)}
-@media (prefers-reduced-motion:reduce){.sunw.think .sun,.dots i{animation:none}.lvbar i{transition:none}}
+@media (prefers-reduced-motion:reduce){.sunw.think .sun,.dots i,.sunw.think .fox .ears,.sunw .fox .eyes{animation:none}.lvbar i{transition:none}}
 
 .ia-timer{font:800 13px var(--sans);font-variant-numeric:tabular-nums;padding:5px 8px;border:1px solid var(--pink);border-radius:2px;white-space:nowrap}
 .ia-legend{margin:.1rem 0 .5rem;font-size:.78rem;opacity:.78;word-spacing:.12rem}
 .ia-bg{margin:.5rem 0 0;font-size:.82rem;opacity:.88}
+.sunw .fox{display:block;width:100%;height:100%;overflow:visible}
+.sunw.think .fox .ears{transform-origin:32px 24px;animation:foxear .45s ease-in-out infinite alternate}
+.sunw .fox .eyes{transform-origin:32px 31px;animation:foxblink 4.2s infinite}
+@keyframes foxear{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes foxblink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+.msg.ai .mt p.src{font-size:12px;opacity:.6}
+.msg.ai .mt p.hd{margin-top:3px;font-weight:700;color:#ffd166}
+.msg.ai .act.note{opacity:.72;font-style:italic}
 </style>
 </head>
 <body>
@@ -509,7 +517,7 @@ a.ib.link{text-decoration:none}
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="tabmenu"><span></span><span></span><span></span></button>
     <div id="tabmenu" role="tablist" hidden>
       <button type="button" role="tab" data-tab="home" aria-selected="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="ml">Accueil</span><span class="mc" data-mc="home"></span></button>
-      <button type="button" role="tab" data-tab="ia" aria-selected="false"><span class="sunw mi" aria-hidden="true"><span class="sun"></span></span><span class="ml">Foxia</span><span class="mc" data-mc="ia"></span></button>
+      <button type="button" role="tab" data-tab="ia" aria-selected="false"><span class="sunw mi" aria-hidden="true"><svg class="fox" viewBox="0 0 64 64" aria-hidden="true"><g class="ears"><path d="M9 4 27 19 11 31Z" fill="url(#foxg)"/><path d="M55 4 37 19 53 31Z" fill="url(#foxg)"/><path d="M12.6 10.2 22.6 19.4 13.6 26Z" fill="#5b1240"/><path d="M51.4 10.2 41.4 19.4 50.4 26Z" fill="#5b1240"/></g><path d="M32 61 7 31Q8 21 17 19Q32 13 47 19Q56 21 57 31Z" fill="url(#foxg)"/><path d="M32 61 13 37Q23 42 32 39Q41 42 51 37Z" fill="#fff4e6"/><g class="eyes"><ellipse cx="23" cy="31" rx="3.2" ry="3.8" fill="#1a0b1f"/><ellipse cx="41" cy="31" rx="3.2" ry="3.8" fill="#1a0b1f"/><circle cx="24.2" cy="29.6" r="1.1" fill="#fff"/><circle cx="42.2" cy="29.6" r="1.1" fill="#fff"/></g><ellipse cx="32" cy="56" rx="3.6" ry="2.6" fill="#1a0b1f"/></svg></span><span class="ml">Foxia</span><span class="mc" data-mc="ia"></span></button>
       <button type="button" role="tab" data-tab="map" aria-selected="true"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2z"/><path d="M9 4.5v13M15 6.5v13"/></svg><span class="ml">Carte</span><span class="mc" data-mc="map"></span></button>
       <button type="button" role="tab" data-tab="missions" aria-selected="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4.5h11.5l-2.5 4 2.5 4H6"/></svg><span class="ml">Missions</span><span class="mc" data-mc="missions"></span></button>
       <button type="button" role="tab" data-tab="ach" aria-selected="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6H4.5v1A3.5 3.5 0 0 0 8 10.5M16 6h3.5v1A3.5 3.5 0 0 1 16 10.5M12 13.5V17M8.5 20h7"/></svg><span class="ml">Succès</span><span class="mc" data-mc="ach"></span></button>
@@ -2466,6 +2474,7 @@ function iaStudy(c) {
   if (!ia.courses.includes(c.v)) {
     ia.courses.push(c.v);
     if (c.v === 1) ia.log.push({ r: 'a', t: 'J’ai suivi mon premier cours : ' + c.ex.length + ' façons de demander les choses, que j’ai apprises.\nMaintenant j’apprends aussi toute seule :\n- je repère les mots-clés dans ce que vous me dites\n- je lis le site pour deviner de quoi tu parles\n- quand tu utilises une de mes réponses, je retiens ta phrase\n- je peux te demander de m’entraîner', a: [['quiz', '🎓 M’entraîner', '']] });
+    else if (c.v === 9) ia.log.push({ r: 'a', t: '🦊 J’ai un vrai visage de renard maintenant ! Et je comprends mieux :\n- je comprends les fautes de frappe dans les mots que je connais\n' + (IA_WEB ? '- je suis la conversation : après « c’est qui Victor Hugo », tu peux dire « et il est mort quand ? » ou « dis m’en plus »\n- mes réponses sont plus complètes : l’essentiel en bref, et des sujets proches à explorer\n' : '') + 'Essaie !', a: [] });
     else if (c.v === 8) ia.log.push({ r: 'a', t: '🧠 J’ai une bien plus grande mémoire maintenant :\n- je peux retenir 25 000 choses, rangées dans ton téléphone\n- je retrouve aussi ce qui est écrit dans les pages, pas seulement leur titre\n- je lis environ 50 pages par tour, et 10 tours quand tu me dis d’apprendre\n- en fond, j’apprends toutes les 5 minutes quand le site est ouvert\nEssaie de me demander un détail que j’ai lu.', a: [['study', '📚 Apprendre toute seule', '']] });
     else if (c.v === 7) ia.log.push({ r: 'a', t: IA_WEB ? '🦊 Je m’appelle Foxia maintenant ! Et j’apprends beaucoup plus vite :\n- je lis les pages par paquets de 10, plus une page à la fois\n- je fais plusieurs choses en même temps : Wikipédia, Wikidata, Reddit, les actus, le web…\n- quand le site est ouvert, j’apprends aussi en fond, toutes les 10 minutes\n- je peux retenir 4 000 choses au lieu de 1 500\nAppuie sur « Apprendre toute seule » pour voir.' : '🦊 Je m’appelle Foxia maintenant !', a: IA_WEB ? [['study', '📚 Apprendre toute seule', '']] : [] });
     else if (c.v === 6) ia.log.push({ r: 'a', t: '🔎 Je peux chercher sur tout le web maintenant, comme sur Google :\n- je te donne les premiers résultats, avec leur site\n- je lis le premier pour te le résumer, et je retiens tout\n- si Wikipédia n’a rien, je cherche sur tout le web toute seule\n- quand j’apprends toute seule, je cherche aussi sur le web ce que je ne savais pas\nEssaie « cherche sur google les meilleurs jeux de 2026 ».', a: [] });
@@ -3130,8 +3139,9 @@ async function iaWiki(u) {
     const url = ((pg.content_urls && (pg.content_urls.mobile || pg.content_urls.desktop)) || {}).page || 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(hit.title.replace(/ /g, '_'));
     const ex = iaShort(pg.extract || '', 520);
     if (!ex) return { t: 'J’ai trouvé la page « ' + hit.title + ' », mais sans résumé.', a: [['link', 'Lire sur Wikipédia', url]] };
-    const kept = pg.type !== 'disambiguation' ? iaWebAdd(pg, url) : null; if (kept) iaCurious(kept.t, 2);
-    return { t: 'D’après Wikipédia (« ' + (pg.title || hit.title) + ' ») :\n' + ex + (pg.type === 'disambiguation' ? '\nCe mot a plusieurs sens : précise si ce n’est pas ça.' : ''), a: [['link', 'Lire sur Wikipédia', url], ['websearch', '🔎 Chercher sur tout le web', q]], x: kept ? { webT: kept.t } : null };
+    const kept = pg.type !== 'disambiguation' ? iaWebAdd(pg, url, pg.wikibase_item ? { q: pg.wikibase_item } : null) : null, T = pg.title || hit.title, R = kept ? await iaRich(pg) : { facts: [], rel: [] };
+    return { t: 'D’après Wikipédia (« ' + T + ' ») :\n' + ex + (R.facts.length ? '\n📌 En bref :\n' + iaBrief(R.facts) : '') + (pg.type === 'disambiguation' ? '\nCe mot a plusieurs sens : précise si ce n’est pas ça.' : ''),
+      a: [['link', 'Lire sur Wikipédia', url]].concat(kept ? [['plus', '📖 En savoir plus', T.replace(/\s*\(.*\)$/, '')]] : [], R.rel.slice(0, 2).map(r => ['ask', '🔗 ' + r, 'c’est quoi ' + r]), [['websearch', '🔎 Chercher sur tout le web', q]]), x: kept ? { webT: kept.t, subj: T.replace(/\s*\(.*\)$/, '') } : null };
   } catch (e) { return { t: IA_NONET, none: 1 }; }
 }
 const IA_CUR = [['dollars canadiens', 'CAD'], ['dollar canadien', 'CAD'], ['livres sterling', 'GBP'], ['livre sterling', 'GBP'], ['francs suisses', 'CHF'], ['franc suisse', 'CHF'], ['euros', 'EUR'], ['euro', 'EUR'], ['eur', 'EUR'],
@@ -3235,7 +3245,7 @@ async function iaLearnFacts(qid, name) {
   return F.map(f => iaWebAdd({ title: f.n + ' — ' + f.what, extract: f.txt }, 'https://www.wikidata.org/wiki/' + qid, { s: 'wd', n: f.n, p: f.asks, prop: f.p })).filter(Boolean);
 }
 const IA_FAITQ = [[/\b(ou|où) (est|etait|était) (ne|née|nee|né)\b|lieu de naissance/, 'P569'], [/\b(ne|née|nee|né|naissance|anniversaire)\b/, 'P569'], [/\b(mort|morte|deces|décès|decede)\b/, 'P570'],
-  [/\b(population|habitants?)\b/, 'P1082'], [/\bcapitale\b/, 'P36'], [/\b(metier|métier|profession|fait dans la vie)\b/, 'P106'], [/\bnationalite|nationalité\b/, 'P27'],
+  [/\b(population|habitants?)\b/, 'P1082'], [/\bcapitale\b/, 'P36'], [/\b(metier|métier|profession|fait (quoi )?dans la vie|travail|boulot)\b/, 'P106'], [/\bnationalite|nationalité\b/, 'P27'],
   [/\b(superficie|surface)\b/, 'P2046'], [/\bmonnaie\b/, 'P38'], [/\b(sorti|sortie|sortis)\b/, 'P577'], [/\b(developpe|développé|developpeur|développeur)\b/, 'P178'], [/\b(edite|édite|editeur|éditeur)\b/, 'P123'],
   [/\b(ecrit|écrit|auteur)\b/, 'P50'], [/\b(fonde|fondé|fondateur|fondatrice)\b/, 'P112'], [/\b(cree|créé|creation|création)\b/, 'P571'], [/\bsiege|siège\b/, 'P159'], [/\b(invente|inventé|inventeur)\b/, 'P61']];
 const IA_ROUTES = [[/\b(definition|definis|signifie|signification|sens du mot|le mot)\b|veut dire/, () => iaDefineAsk], [/\bferi/, () => iaFerie], [/\b(bitcoin|btc|ethereum|crypto|cryptos|dogecoin|solana|litecoin|cardano)\b/, () => iaCrypto],
@@ -3245,7 +3255,7 @@ function iaRoute(low) {
   return IA_FAITQ.some(([re]) => re.test(low)) && /\b(quand|ou|qui|quel|quelle|combien|date|population|capitale|metier|nationalite|superficie|monnaie|auteur|fondateur|developpeur|createur)\b/.test(low) ? [0, iaFact] : null;
 }
 const iaTok = w => norm(w).replace(/^(d|l|qu|j|n|s|c) /, '').replace(/[^a-z0-9]/g, '');
-const IA_FAITW = new Set('quand ou est etait ete a ont ne nee mort morte deces decede date de du des la le les l d naissance anniversaire population habitants habitant nombre combien capitale metier profession que qui quel quelle quels fait dans vie nationalite superficie surface monnaie creation cree sortie sorti sortis developpe developpeur edite editeur ecrit auteur fonde fondateur fondatrice siege invente inventeur il elle c son sa ses selon wikidata dis moi stp svp en'.split(' '));
+const IA_FAITW = new Set('quoi travail boulot quand ou est etait ete a ont ne nee mort morte deces decede date de du des la le les l d naissance anniversaire population habitants habitant nombre combien capitale metier profession que qui quel quelle quels fait dans vie nationalite superficie surface monnaie creation cree sortie sorti sortis developpe developpeur edite editeur ecrit auteur fonde fondateur fondatrice siege invente inventeur il elle c son sa ses selon wikidata dis moi stp svp en'.split(' '));
 async function iaFact(u) {
   const low = norm(u.text), want = (IA_FAITQ.find(([re]) => re.test(low)) || [])[1];
   const subj = u.text.replace(/[?!.,]/g, ' ').split(/\s+/).filter(w => w && !IA_FAITW.has(iaTok(w))).join(' ').replace(/^(l['’]|d['’])/i, '').trim();
@@ -3254,12 +3264,13 @@ async function iaFact(u) {
     const sr = await iaGet('https://fr.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=' + encodeURIComponent(subj)), h = sr && sr.query && sr.query.search && sr.query.search[0];
     if (!h) { iaQueue(subj); return { t: 'Je n’ai rien trouvé sur « ' + subj + ' ».' }; }
     const pg = await iaGet('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(h.title.replace(/ /g, '_')));
-    if (pg && pg.extract && pg.type !== 'disambiguation') iaWebAdd(pg, ((pg.content_urls && (pg.content_urls.mobile || pg.content_urls.desktop)) || {}).page || '');
+    if (pg && pg.extract && pg.type !== 'disambiguation') iaWebAdd(pg, ((pg.content_urls && (pg.content_urls.mobile || pg.content_urls.desktop)) || {}).page || '', pg.wikibase_item ? { q: pg.wikibase_item } : null);
     const qid = pg && pg.wikibase_item;
     if (!qid) return { t: pg && pg.extract ? 'Je n’ai pas de faits précis, mais d’après Wikipédia (« ' + pg.title + ' ») :\n' + iaShort(pg.extract, 400) : 'Je n’ai rien trouvé de précis.' };
     const F = await iaLearnFacts(qid, pg.title), hit = want && F.find(e => e.prop === want);
-    if (hit) return { t: hit.x + '\n(Source : Wikidata. Je l’ai retenu.)', x: { webT: hit.t } };
-    if (F.length) return { t: (want ? 'Je n’ai pas trouvé cette info précise. ' : '') + 'Voilà ce que je sais sur ' + pg.title + ' :\n' + F.slice(0, 6).map(e => '- ' + e.x).join('\n') + '\n(Source : Wikidata. Je l’ai retenu.)' };
+    const others = F.filter(e => e !== hit);
+    if (hit) return { t: hit.x + (others.length ? '\n📌 Aussi :\n' + iaBrief(others.slice(0, 3)) : '') + '\n(Source : Wikidata. Je l’ai retenu.)', a: [['plus', '📖 En savoir plus', pg.title.replace(/\s*\(.*\)$/, '')]], x: { webT: hit.t, subj: pg.title.replace(/\s*\(.*\)$/, '') } };
+    if (F.length) return { t: (want ? 'Je n’ai pas trouvé cette info précise. ' : '') + 'Voilà ce que je sais sur ' + pg.title + ' :\n' + iaBrief(F) + '\n(Source : Wikidata. Je l’ai retenu.)', a: [['plus', '📖 En savoir plus', pg.title.replace(/\s*\(.*\)$/, '')]], x: { subj: pg.title.replace(/\s*\(.*\)$/, '') } };
     return { t: 'Je n’ai pas de faits précis, mais d’après Wikipédia (« ' + pg.title + ' ») :\n' + iaShort(pg.extract || '', 400) };
   } catch (e) { return { t: IA_NONET }; }
 }
@@ -3274,7 +3285,7 @@ async function iaCommune(u) {
     const cp = c.codesPostaux || [], where = [c.departement && c.departement.nom, c.region && c.region.nom].filter(Boolean).join(', ');
     const txt = c.nom + (where ? ' (' + where + ')' : '') + ' :\n- ' + (c.population ? fmt(c.population) + ' habitants (Insee)' : 'population inconnue') + '\n- Code' + (cp.length > 1 ? 's postaux : ' + cp[0] + ' à ' + cp[cp.length - 1] : ' postal : ' + (cp[0] || '?')) + '\n- Département : ' + (c.departement ? c.departement.nom + ' (' + c.departement.code + ')' : '?') + '\n- Région : ' + (c.region ? c.region.nom : '?');
     const e = iaWebAdd({ title: c.nom + ' (commune)', extract: txt }, '', { s: 'geo', n: c.nom, p: ['population de ' + c.nom, 'code postal de ' + c.nom, 'département de ' + c.nom, 'région de ' + c.nom, 'combien d’habitants à ' + c.nom] });
-    return { t: txt + '\n(Source : geo.api.gouv.fr. Je l’ai retenu.)', x: e ? { webT: e.t } : null };
+    return { t: txt + '\n(Source : geo.api.gouv.fr. Je l’ai retenu.)', x: e ? { webT: e.t, subj: c.nom } : { subj: c.nom } };
   } catch (e) { return { t: IA_NONET }; }
 }
 /* French public holidays: read once, kept */
@@ -3676,7 +3687,7 @@ async function iaBgTick() {
   ia.bgBusy = 0; iaWSave();
 }
 if (IA_WEB) { setInterval(iaBgTick, 60e3); iaWLoad(); }
-IA_ROUTES.push([/^(c est qui|qui est|qui etait|c est quoi|qu est ce que c est|qu est ce qu (un|une))\b/, () => iaWiki, low => { const ws = iaWords(low).filter(w => w.length > 2); return ws.length > 0 && !ws.every(w => iaNames().has(w)); }]);
+IA_ROUTES.push([/^(c est qui|qui est|qui etait|c est quoi|qu est ce que c est|qu est ce qu (un|une))\b/, () => iaWiki, low => !iaSiteHit(low)]);
 /* her web memory: one index of words, kept up to date as she learns; only phrases sharing a word with the question are compared */
 const IA_WI = { post: new Map(), docs: new Map(), rev: -1 };
 function iaWIAdd(e) {
@@ -3732,11 +3743,116 @@ function iaRecall(text, strong) {
   const e = best.e;
   return iaSay('🧠 Je m’en souviens, je l’ai lu dans « ' + e.t + ' » (' + iaSrcTag(e) + ') :\n' + best.x, iaWebBtns(e).concat(navigator.onLine !== false ? [['websearch', '🔎 Chercher plus sur le web', text]] : []), { q: text, recall: 1 });
 }
+/* ---------- understanding better, answering more fully ---------- */
+/* the key facts, short: « Naissance : 26 février 1802, à Besançon » */
+const iaBrief = F => F.slice().sort((a, b) => IA_WDP.findIndex(x => x[0] === a.prop) - IA_WDP.findIndex(x => x[0] === b.prop)).slice(0, 4).map(f => '- ' + f.x.replace(' de ' + f.n + ' :', ' :').replace(/\.$/, '')).join('\n');
+const iaFactsOf = e => { if (!e) return []; const k = iaWKey(e.t.replace(/\s*\(.*\)$/, '')); return iaW().e.filter(x => x.s === 'wd' && (e.q ? x.u && x.u.endsWith('/' + e.q) : iaWKey(x.n) === k)); };
+async function iaRich(pg) {
+  const [F, R] = await Promise.allSettled([pg.wikibase_item ? iaLearnFacts(pg.wikibase_item, pg.title) : Promise.resolve([]),
+    iaGet('https://fr.wikipedia.org/w/api.php?action=query&list=search&srlimit=4&format=json&origin=*&srsearch=' + encodeURIComponent('morelike:' + pg.title))]);
+  const rel = R.status === 'fulfilled' ? ((R.value && R.value.query && R.value.query.search) || []).map(h => h.title).filter(x => x !== pg.title).slice(0, 3) : [];
+  rel.forEach(x => iaQueue(x));
+  return { facts: F.status === 'fulfilled' ? F.value : [], rel };
+}
+/* what an answer from memory brings with it */
+function iaEnrich(e) {
+  const s = e.s || 'wiki', o = { t: '', a: [], subj: null };
+  if (s === 'wiki') { o.subj = e.t.replace(/\s*\(.*\)$/, ''); const F = iaFactsOf(e); if (F.length) o.t = '\n📌 En bref :\n' + iaBrief(F); o.a = [['plus', '📖 En savoir plus', o.subj]]; }
+  else if (s === 'wd' || s === 'geo' || s === 'wikt') o.subj = e.n || null;
+  else if (s === 'page' && (IA_TRUST[s] || [])[0]) o.subj = null;
+  return o;
+}
+/* « dis m'en plus » */
+async function iaMore(c) {
+  const sj = c && c.s; if (!sj) return iaSay('De quoi ? Pose-moi d’abord une question.');
+  const W = iaW(), key = iaWKey(sj), wk = W.e.filter(e => !e.s && (iaWKey(e.t) === key || iaWKey(e.t.replace(/\s*\(.*\)$/, '')) === key)).pop();
+  let txt = '', url = wk && wk.u || '';
+  if (IA_WEB) { try { const r = await iaGet(IA_WQ.replace('exsentences=4&', 'exsentences=12&') + 'titles=' + encodeURIComponent(wk ? wk.t : sj)), pg = r && r.query && r.query.pages && r.query.pages[0]; if (pg && pg.extract && !pg.missing) { txt = iaShort(pg.extract, 1200); url = pg.canonicalurl || pg.fullurl || url; } } catch (e) {} }
+  if (!txt && wk) txt = wk.x;
+  const F = wk ? iaFactsOf(wk) : W.e.filter(x => x.s === 'wd' && iaWKey(x.n) === key);
+  const rc = IA_WEB ? W.e.filter(e => e !== wk && e.s !== 'wd' && !e.nomem && norm(e.x).includes(norm(sj))).slice(-2) : [];
+  if (!txt && !F.length && !rc.length) return iaSay('Je ne sais rien de plus sur ' + sj + ' pour l’instant.', IA_WEB ? [['websearch', '🔎 Chercher sur tout le web', sj]] : [], { subj: sj });
+  return iaSay('📖 Plus sur ' + sj + ' :' + (txt ? '\n' + txt : '') + (F.length ? '\n📌 En bref :\n' + F.slice(0, 8).map(f => '- ' + f.x.replace(' de ' + f.n + ' :', ' :').replace(/\.$/, '')).join('\n') : '')
+    + (rc.length ? '\n🧠 J’en ai aussi parlé ailleurs :\n' + rc.map(e => '- « ' + e.t + ' » : ' + iaShort(e.x.replace(/\n/g, ' '), 140)).join('\n') : ''),
+    (/^https:\/\//.test(url) ? [['link', 'Lire en entier', url]] : []).concat(IA_WEB ? [['websearch', '🔎 Chercher sur tout le web', sj]] : []), { subj: sj });
+}
+/* following the conversation: « et il est mort quand ? » after an answer about Victor Hugo */
+const IA_PRON = /\b(il|elle|ils|elles|lui|eux|celui-ci|celle-ci)\b/i, IA_POSS = /\b(sa|son|ses|leur|leurs)\b/i;
+const IA_KNOW = ['fait', 'definir', 'internet', 'web', 'expliquer', 'commune', 'jour'];
+function iaFollow(t) {
+  const c = ia.ctx; if (!c || Date.now() - c.d > 20 * 60e3 || ia.pending) return null;
+  const low = norm(t).trim();
+  if (/^(dis[- ]m en plus|dis m en plus|dis[- ]moi en plus|encore|et apres|plus de details|continue|raconte[- ]m en plus|developpe|tu en sais plus|t en sais plus|en savoir plus)\b/.test(low)) return { more: 1 };
+  if (/^(retiens|apprends|note|souviens|sache|oublie|efface|tu t appel|je t appel|appelle)/.test(low)) return null;
+  const pr = IA_PRON.test(low), po = IA_POSS.test(low), lead = /^et\b/.test(low);
+  if (!pr && !po && !lead) return null;
+  if (t.trim().split(/\s+/).slice(1).some(w => /^[A-ZÀ-Ý]/.test(w))) return null;
+  const u0 = iaUnderstand(t), b0 = u0.list[0];
+  if (!IA_FAITQ.some(([re]) => re.test(low)) && b0 && b0.s >= .6 && b0.g.s && !IA_KNOW.includes(b0.g.s)) return null;
+  if (!/\?|\b(quand|ou|qui|quoi|quel|quelle|quels|quelles|combien|comment|pourquoi|c est|date|population|habitants|capitale|metier|ne|nee|mort|morte|age|taille|superficie|monnaie)\b/.test(low)) return null;
+  let r = t.trim().replace(/^et\s+/i, '').replace(/[?!.]+\s*$/, '').trim();
+  if (pr) r = r.replace(/\b(il|elle|ils|elles|lui|eux|celui-ci|celle-ci)\b/gi, c.s);
+  if (po) r = r.replace(/\b(sa|son|ses|leur|leurs)\b\s*/gi, '') + ' de ' + c.s;
+  else if (!pr) r = r + ' de ' + c.s;
+  return { t: r.replace(/\s+/g, ' ').trim() };
+}
+/* typos in the words she knows: « metoe » → « météo » */
+let IA_VOC = null;
+function iaVoc() {
+  if (IA_VOC && IA_VOC.rev === ia.rev) return IA_VOC;
+  const st = new Set(), add = t => norm(t).replace(/[^a-z0-9]+/g, ' ').split(' ').forEach(w => w.length > 2 && st.add(w));
+  for (const m of iaMem()) if (m.k === 'ex' && m.src !== 'web') add(m.t);
+  iaVocab().forEach(w => st.add(w)); Object.values(IA_SKILLS).forEach(x => add(x[0]));
+  add('meteo bonjour salut merci heure minuteur calcul blague quiz jeu cherche recherche google internet wikipedia definition population capitale naissance actus reddit gorafi apprends raconte explique combien comment pourquoi quand');
+  const byL = new Map(); for (const w of st) { if (!byL.has(w.length)) byL.set(w.length, []); byL.get(w.length).push(w); }
+  return IA_VOC = { s: st, byL, rev: ia.rev };
+}
+function iaDist(a, b, max) {
+  const m = a.length, n = b.length; if (Math.abs(m - n) > max) return max + 1;
+  let p2 = null, p = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const c = [i]; let lo = i;
+    for (let j = 1; j <= n; j++) { let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c[j] = v; if (v < lo) lo = v; }
+    if (lo > max) return max + 1; p2 = p; p = c;
+  }
+  return p[n];
+}
+function iaFix(t) {
+  if (/https?:\/\/|\d/.test(t) || t.length > 160) return null;
+  const V = iaVoc(), WI = IA_WEB ? iaWISync() : null; let n = 0;
+  const out = t.split(/([\s'’,;:!?.]+)/).map((tok, k) => {
+    const w = norm(tok).replace(/[^a-z]/g, '');
+    if (w.length < 4 || w !== norm(tok) || V.s.has(w) || (k > 0 && /^[A-ZÀ-Ý]/.test(tok)) || IA_STOP.has(w) || (WI && WI.post.has(iaStem(w)))) return tok;
+    const max = w.length >= 8 ? 2 : 1; let best = null, bd = max + 1;
+    for (let L = w.length - max; L <= w.length + max; L++) for (const c of V.byL.get(L) || []) { if (c[0] !== w[0] && c[1] !== w[1]) continue; const d = iaDist(w, c, Math.min(max, bd)); if (d < bd) { bd = d; best = c; } }
+    if (!best || bd > max) return tok;
+    n++; return best;
+  });
+  return n ? { t: out.join('') } : null;
+}
+async function iaReplyX(t) {
+  const notes = []; let q = t;
+  const f = iaFollow(t);
+  if (f && f.more) return iaMore(ia.ctx);
+  if (f) { q = f.t; notes.push('💬 Je pense que tu parles ' + (/^[aeiouyhàâéèêëîïôœ]/i.test(ia.ctx.s) ? 'd’' : 'de ') + ia.ctx.s + '.'); }
+  /* a correction is kept only if she understands the phrase better with it */
+  if (!ia.pending) { const fx = iaFix(q); if (fx) { const sc = x => (iaUnderstand(x).list[0] || { s: 0 }).s; if (sc(fx.t) >= sc(q) + .08) { q = fx.t; notes.push('✏️ J’ai compris : « ' + q + ' ».'); } } }
+  const out = await iaReply(q);
+  if (notes.length) out.notes = notes;
+  return out;
+}
+let IA_SN = null;
+function iaSiteNames() {
+  if (IA_SN) return IA_SN;
+  try { const st = x => ' ' + iaWords(x).map(iaStem).join(' ') + ' '; IA_SN = [...items.map(i => i.n), ...D.side.map(m => m.n), ...D.secrets.map(m => m.n), ...storyIds().map(m => m.name), ...AC.groups.flatMap(g => g.l).map(a => a.n), ...cats.map(c => c.n), ...D.req.map(r => r.n)].filter(Boolean).map(st); } catch (e) { return []; }
+  return IA_SN;
+}
+function iaSiteHit(low) { const ws = iaWords(low).filter(w => w.length > 2 && !IA_QW.has(w)).map(iaStem); if (!ws.length) return false; const ph = ' ' + ws.join(' ') + ' '; return iaSiteNames().some(n => n.includes(ph)); }
 /* ---- lui parler ---- */
 const iaSay = (t, a, extra) => Object.assign({ r: 'a', t, a: a || [] }, extra || {});
 async function iaRun(g, u, best) {
   if (g.s && IA_SKILLS[g.s]) { const o = await IA_SKILLS[g.s][1](u, iaRest(u, best)); return iaSay(o.t, o.a, o.x); }
-  if (g.a != null) { const e = best && best.m && best.m.w && iaW().e.find(x => x.i === best.m.w); return iaSay(g.a, e ? iaWebBtns(e) : []); }
+  if (g.a != null) { const e = best && best.m && best.m.w && iaKM().id.get(best.m.w); if (!e) return iaSay(g.a); const o = iaEnrich(e); return iaSay(g.a + o.t, iaWebBtns(e).concat(o.a), o.subj ? { subj: o.subj } : null); }
   if (g.f) return iaSay(/^(je|j |j'|j’|mon|ma|mes|moi)\b/i.test(g.f) ? 'Tu m’as dit : « ' + g.f + ' ».' : 'On m’a appris : ' + g.f);
   return iaSay('Je ne sais plus faire ça.');
 }
@@ -3819,10 +3935,10 @@ async function iaReply(t) {
   const ca = iaCalc(t); if (ca) return iaSay(ca[0] + ' = ' + iaFmtN(ca[1]));
   if (IA_WEB) { const cu = iaCurParse(t); if (cu && (cu.two || /\d/.test(t) && /\b(en|vaut|combien)\b/.test(low))) { const o = await iaChange({ text: t }); return iaSay(o.t, o.a); } }
   const u = iaUnderstand(t), b = u.list[0];
-  if (b && b.s >= .6 && !(IA_WEB && b.g.a != null && b.m && b.m.src !== 'web' && b.s < .85 && iaRoute(low)) && (!u.list[1] || b.s - u.list[1].s > .06 || iaKey(b.g) === iaKey(u.list[1].g))) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: b.s >= .8 ? 3 : 1 });
+  if (b && b.s >= .6 && !(IA_WEB && b.g.a != null && b.m && b.s < .85 && iaRoute(low)) && (!u.list[1] || b.s - u.list[1].s > .06 || iaKey(b.g) === iaKey(u.list[1].g))) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: b.s >= .8 ? 3 : 1 });
   if (IA_WEB) {
     const r = iaRoute(low) || (IA_FAITQ.some(([re]) => re.test(low)) && /\b(quand|ou|qui|quel|quelle|combien|date|population|capitale|metier|nationalite|superficie|monnaie|auteur|fondateur|developpeur|createur)\b/.test(low) ? [0, iaFact] : null);
-    if (r) { const o = await r[1]({ text: t, raw: u.raw }); if (o.none || o.t === IA_NONET) { const rc = iaRecall(t, false); if (rc) return rc; } return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: { [iaDefineAsk.name]: 'definir', [iaFerie.name]: 'ferie', [iaCrypto.name]: 'crypto', [iaDayAsk.name]: 'jour', [iaCommune.name]: 'commune', [iaFact.name]: 'fait', [iaRedditAsk.name]: 'reddit', [iaActus.name]: 'actus', [iaGorafi.name]: 'gorafi', [iaWebSearch.name]: 'web', [iaWiki.name]: 'internet' }[r[1].name] }, fb: 1 }, o.x || {})); }
+    if (r) { const o = await r[1]({ text: t, raw: u.raw }); if (o.none || o.t === IA_NONET) { const rc = iaRecall(t, false); if (rc) return rc; if (b && b.s >= .5 && b.g.a != null) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: 1 }); } return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: { [iaDefineAsk.name]: 'definir', [iaFerie.name]: 'ferie', [iaCrypto.name]: 'crypto', [iaDayAsk.name]: 'jour', [iaCommune.name]: 'commune', [iaFact.name]: 'fait', [iaRedditAsk.name]: 'reddit', [iaActus.name]: 'actus', [iaGorafi.name]: 'gorafi', [iaWebSearch.name]: 'web', [iaWiki.name]: 'internet' }[r[1].name] }, fb: 1 }, o.x || {})); }
   }
   if (IA_WEB && !(b && b.s >= .5)) { const rc = iaRecall(t, true); if (rc) return rc; }
   if (b && b.s >= .3 && IA_WEB && b.g.a != null && /\?|\b(qui|quoi|quel|quelle|quels|quelles|comment|pourquoi|c est|qu est)\b/.test(low)) { const o = await iaWiki({ text: t, raw: u.raw }); if (!o.none) return iaSay('J’ai cherché sur internet.\n' + o.t, o.a, Object.assign({ q: t, g: { s: 'internet' }, fb: 1, self: 2 }, o.x || {})); }
@@ -3845,7 +3961,8 @@ async function iaSend(text) {
   ia.log.push({ r: 'u', t }); iaRender(true);
   await new Promise(r => setTimeout(r, reduced.matches ? 60 : 420));
   let out;
-  try { out = await iaReply(t); } catch (e) { out = iaSay('Je me suis embrouillée (' + ((e && e.message) || 'erreur') + '). Réessaie.', [], { e: 1 }); }
+  try { out = await iaReplyX(t); } catch (e) { out = iaSay('Je me suis embrouillée (' + ((e && e.message) || 'erreur') + '). Réessaie.', [], { e: 1 }); }
+  if (out.subj) ia.ctx = { s: out.subj, d: Date.now() };
   ia.log.push(out); ia.thinking = false; iaSave(); iaRender(true);
 }
 /* a button under one of her answers */
@@ -3857,6 +3974,8 @@ async function iaDo(k, a) {
   if (kind === 'quiz') { m.used = 1; push(iaQuizStart()); return; }
   if (kind === 'more') { m.full = 1; iaSave(); iaRender(); return; }
   if (kind === 'study') { m.used = 1; iaSelfStudy(10); return; }
+  if (kind === 'ask') { iaSend(ref); return; }
+  if (kind === 'plus') { m.a = m.a.filter(x => x !== a); const o = await iaMore({ s: ref }); if (o.subj) ia.ctx = { s: o.subj, d: Date.now() }; push(o); return; }
   if (kind === 'websearch') { m.a = m.a.filter(x => x !== a); const o = await iaWebSearch({ text: ref }); push(iaSay(o.t, o.a, o.x || {})); return; }
   if (kind === 'compare') { m.a = m.a.filter(x => x !== a); const o = await iaWiki({ text: ref, raw: iaWords(ref) }); push(iaSay('🔍 Pour comparer :\n' + o.t, o.a, o.x || {})); return; }
   if (kind === 'stopstudy') { if (ia.study) ia.study.stop = true; return; }
@@ -3881,9 +4000,13 @@ async function iaDo(k, a) {
 }
 
 /* ---- l'écran ---- */
-const iaSun = (size, think) => el('span', { class: 'sunw' + (think ? ' think' : ''), style: '--s:' + size + 'px', 'aria-hidden': 'true' }, el('span', { class: 'sun' }));
+const IA_FOXSVG = '<svg class="fox" viewBox="0 0 64 64" aria-hidden="true"><g class="ears"><path d="M9 4 27 19 11 31Z" fill="url(#foxg)"/><path d="M55 4 37 19 53 31Z" fill="url(#foxg)"/><path d="M12.6 10.2 22.6 19.4 13.6 26Z" fill="#5b1240"/><path d="M51.4 10.2 41.4 19.4 50.4 26Z" fill="#5b1240"/></g><path d="M32 61 7 31Q8 21 17 19Q32 13 47 19Q56 21 57 31Z" fill="url(#foxg)"/><path d="M32 61 13 37Q23 42 32 39Q41 42 51 37Z" fill="#fff4e6"/><g class="eyes"><ellipse cx="23" cy="31" rx="3.2" ry="3.8" fill="#1a0b1f"/><ellipse cx="41" cy="31" rx="3.2" ry="3.8" fill="#1a0b1f"/><circle cx="24.2" cy="29.6" r="1.1" fill="#fff"/><circle cx="42.2" cy="29.6" r="1.1" fill="#fff"/></g><ellipse cx="32" cy="56" rx="3.6" ry="2.6" fill="#1a0b1f"/></svg>';
+/* the fox's colours live once in the page, outside anything that can be hidden */
+try { if (!document.getElementById('foxg')) document.body.insertAdjacentHTML('afterbegin', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="foxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset=".42" stop-color="#ff9b3d"/><stop offset=".8" stop-color="#ff3d7f"/><stop offset="1" stop-color="#b5179e"/></linearGradient></defs></svg>'); } catch (e) {}
+const iaSun = (size, think) => { const w = el('span', { class: 'sunw' + (think ? ' think' : ''), style: '--s:' + size + 'px', 'aria-hidden': 'true' }); w.innerHTML = IA_FOXSVG; return w; };
 function iaFormat(t) {
-  return String(t || '').split(/\n+/).map(line => /^- /.test(line) ? el('p', { class: 'li' }, line.slice(2)) : el('p', {}, line));
+  return String(t || '').split(/\n+/).map(line => /^- /.test(line) ? el('p', { class: 'li' }, line.slice(2)) : /^\(.*\)$/.test(line.trim()) ? el('p', { class: 'src' }, line.trim().slice(1, -1))
+    : /^\S{1,3}\s.{2,40} :$/.test(line) ? el('p', { class: 'hd' }, line.replace(/ :$/, '')) : el('p', {}, line));
 }
 const IA_ONCE = new Set(['websearch', 'opt', 'teach', 'cancel', 'yes', 'no', 'forget', 'quiz', 'stopquiz', 'more', 'game', 'rps', 'endgame', 'learnweb', 'study']);
 const IA_ICON = { show: '📍', open: '↗', tick: '✓', forget: '🗑', tour: '🧭' };
@@ -3902,6 +4025,7 @@ function iaMsg(m, k, last) {
     el('div', { class: 'bub' },
       el('div', { class: 'mt' }, iaFormat(m.t)),
       btns.length ? el('div', { class: 'acts' + (choose ? ' grid' : '') }, btns.map(btn)) : null,
+      (m.notes || []).map(n => el('span', { class: 'act note' }, n)),
       m.learned ? el('span', { class: 'act' }, '🧠 Retenu : la prochaine fois, je saurai.') : null,
       m.auto ? el('span', { class: 'act' }, '🧠 Tu as utilisé ma réponse : je retiens ta phrase toute seule.') : null,
       m.self && m.fb === 1 ? el('span', { class: 'act' }, m.self === 2 ? '🌐 Trouvé toute seule sur internet.' : '🔎 Deviné toute seule en lisant le site.') : null,
@@ -3943,7 +4067,7 @@ function iaPanel() {
     canDrop(m) ? el('button', { class: 'x', type: 'button', 'aria-label': 'Oublier : ' + m.t, onclick: async () => { await iaDrop(m.id); iaRender(); } }, '✕') : null);
   const stat = (n, l) => el('div', { class: 'ist' }, el('b', {}, fmt(n)), el('span', {}, l));
   return [
-    el('header', { class: 'ia-top' }, iaSun(34, ia.thinking),
+    el('header', { class: 'ia-top' }, iaSun(40, ia.thinking),
       el('div', { class: 'ia-id' }, el('h1', {}, name),
         el('div', { class: 'ia-lv' }, el('span', { class: 'lvn' }, 'Niveau ' + L.lv), el('span', { class: 'lvbar', role: 'img', 'aria-label': L.n + ' choses apprises sur ' + L.b + ' pour le niveau suivant' }, el('i', { style: 'width:' + Math.round(L.r * 100) + '%' })), el('span', { class: 'lvt' }, L.n + ' / ' + L.b))),
       el('span', { id: 'iaTimer', class: 'ia-timer', hidden: !ia.timers.length }),
@@ -3967,7 +4091,7 @@ function iaPanel() {
       exs.length ? [el('h4', { class: 'ia-h' }, 'Les phrases qu’elle comprend'), exs.map(m => row(m, '« ' + m.t + ' »', (m.neg ? 'Ne veut pas dire : ' : '') + iaLabel(iaTarget(m)) + (IA_SRC[m.src] ? ', apprise ' + IA_SRC[m.src] : '')))] : null,
       course.length ? [el('h4', { class: 'ia-h' }, 'Ses cours (' + fmt(course.length) + ' phrases)'), ia.showCourse ? course.slice(0, 300).map(m => row(m, '« ' + m.t + ' »', iaLabel(iaTarget(m)))) : el('button', { id: 'iaCourseBtn', class: 'ib', type: 'button', onclick: () => { ia.showCourse = true; iaRender(); } }, 'Voir les phrases du cours')] : null,
       exs.length + facts.length ? null : el('p', { class: 'ia-learn' }, 'Rien pour l’instant. Pose-lui une question : si elle ne sait pas, elle te demande ce que tu voulais et s’en souvient.')),
-    ia.log.length ? null : el('div', { class: 'ia-hello' }, iaSun(84),
+    ia.log.length ? null : el('div', { class: 'ia-hello' }, iaSun(104),
       el('h2', {}, 'Salut, moi c’est ' + name + '.'),
       el('p', {}, mem.length ? (IA_WEB ? 'Pose-moi une question, sur le jeu ou sur n’importe quoi : la météo, ce que je ne sais pas encore (je le cherche sur internet), culture générale, calculs, l’heure, des jeux, des blagues, l’anglais…' : 'Pose-moi une question, sur le jeu ou sur n’importe quoi : culture générale, calculs, l’heure, des jeux, des blagues, l’anglais… Si je ne sais pas, je te demande ce que tu voulais et je m’en souviens.') : 'Je ne sais encore rien. À chaque réponse que tu me donnes, j’apprends. Mes mains, ce sont les outils du site : chercher, ta progression, tes manquables, cocher, la carte.'),
       el('div', { class: 'ia-starts' }, IA_STARTERS.map(t => el('button', { class: 'ib', type: 'button', onclick: () => iaSend(t) }, t)),
@@ -5004,7 +5128,7 @@ function boot(data) {
   initSync();
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).then(() => IA_WEB ? load('cours8.json') : null).then(iaStudy).catch(() => {}); })
+Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).then(() => IA_WEB ? load('cours8.json') : null).then(iaStudy).then(() => load('cours9.json')).then(iaStudy).catch(() => {}); })
   .catch(err => { console.error(err); $('#loading').hidden = false; $('#loading').textContent = 'Les données de la carte ne se chargent pas. Vérifie ta connexion puis rouvre la page.'; });
 })();
 </script>
