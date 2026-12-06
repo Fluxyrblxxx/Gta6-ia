@@ -2474,6 +2474,7 @@ function iaStudy(c) {
   if (!ia.courses.includes(c.v)) {
     ia.courses.push(c.v);
     if (c.v === 1) ia.log.push({ r: 'a', t: 'J’ai suivi mon premier cours : ' + c.ex.length + ' façons de demander les choses, que j’ai apprises.\nMaintenant j’apprends aussi toute seule :\n- je repère les mots-clés dans ce que vous me dites\n- je lis le site pour deviner de quoi tu parles\n- quand tu utilises une de mes réponses, je retiens ta phrase\n- je peux te demander de m’entraîner', a: [['quiz', '🎓 M’entraîner', '']] });
+    else if (c.v === 12) ia.log.push({ r: 'a', t: '🧠 Ma mémoire peut maintenant aller jusqu’à 1 million de choses (selon la place dans ton téléphone), et je demande au téléphone de la protéger pour qu’elle ne soit pas effacée.\n📦 J’ai de nouveaux paquets : montagnes, fleuves, grandes entreprises, livres, clubs de foot.\n🏆 Et des classements : « quelle est la plus haute montagne du monde ? », « le pays le plus peuplé ? ».', a: [['study', '📚 Apprendre toute seule', '']] });
     else if (c.v === 11) ia.log.push({ r: 'a', t: '🤔 Je sais raisonner maintenant avec ce que je sais :\n- comparer : « qui est né en premier, Victor Hugo ou Napoléon ? », « lequel est le plus peuplé entre la France et l’Allemagne ? »\n- calculer des âges et des durées : « quel âge avait Mozart à sa mort ? », « Minecraft est sorti il y a combien de temps ? »\nEt je lis encore plus vite : des paquets de Wikidata m’apprennent des milliers de faits d’un coup (pays, villes, jeux vidéo, films, gens connus, éléments chimiques).', a: [['study', '📚 Apprendre toute seule', '']] });
     else if (c.v === 10) ia.log.push({ r: 'a', t: '🗄️ Ma mémoire a deux étages maintenant :\n- en tête : les 30 000 choses les plus récentes, pour répondre tout de suite\n- mes archives : jusqu’à 300 000 choses, que je retrouve en un clin d’œil\nEt je lis bien plus vite : jusqu’à 100 pages par tour, pendant que je range les faits et les mots en même temps. Sur le Wi-Fi, j’apprends sans arrêt quand le site est ouvert (le turbo).', a: [['study', '📚 Apprendre toute seule', '']] });
     else if (c.v === 9) ia.log.push({ r: 'a', t: '🦊 J’ai un vrai visage de renard maintenant ! Et je comprends mieux :\n- je comprends les fautes de frappe dans les mots que je connais\n' + (IA_WEB ? '- je suis la conversation : après « c’est qui Victor Hugo », tu peux dire « et il est mort quand ? » ou « dis m’en plus »\n- mes réponses sont plus complètes : l’essentiel en bref, et des sujets proches à explorer\n' : '') + 'Essaie !', a: [] });
@@ -2990,9 +2991,9 @@ function iaW() {
   iaDoneFast(IA_W);
   return IA_W;
 }
-const IA_CAP = 30000, IA_ARCH = 300000;
+const IA_CAP = 30000; let IA_ARCH = 1000000;
 const IA_DB = { ok: null, db: null, p: null, loaded: false, put: new Map(), del: new Set(), count: 0, flushes: 0 };
-const iaEWords = e => [...new Set(iaWords([String(e.t || '').replace(/\s*\(.*\)$/, ''), e.n || ''].concat(e.p || []).join(' ')).filter(w => w.length > 2).map(iaStem))].slice(0, 24);
+const iaEWords = e => [...new Set(iaWords([String(e.t || '').replace(/\s*\(.*\)$/, ''), e.n || ''].concat(e.p || []).join(' ')).filter(w => w.length > 1).map(iaStem))].slice(0, 24);
 function iaDbOpen() {
   if (IA_DB.p) return IA_DB.p;
   return IA_DB.p = new Promise(res => {
@@ -3011,6 +3012,11 @@ function iaDbOpen() {
       r.onblocked = () => setTimeout(() => { if (!over) { IA_DB.ok = false; end(null); } }, 5000);
     } catch (e) { IA_DB.ok = false; end(null); }
   });
+}
+function iaColdCount() {
+  if (!IA_DB.db) return;
+  const W = iaW(); let min = Infinity; for (const e of W.e) if (e.i < min) min = e.i;
+  try { const r = IA_DB.db.transaction('e').objectStore('e').count(min === Infinity ? undefined : IDBKeyRange.upperBound(min - 1)); r.onsuccess = () => { IA_DB.cold = r.result; }; } catch (e) {}
 }
 const iaDbPut = e => { IA_DB.del.delete(e.i); IA_DB.put.set(e.i, e); };
 const iaDbDel = e => { IA_DB.put.delete(e.i); IA_DB.del.add(e.i); };
@@ -3037,7 +3043,9 @@ async function iaWLoad() {
   W.e = all.filter(e => { if (last.get(iaEKey(e)) === e) return true; iaDbDel(e); return false; }).slice(-IA_CAP);
   W.n = Math.max(W.n || 0, W.e.length ? W.e[W.e.length - 1].i : 0);
   IA_DB.count = Math.max(typeof cnt === 'number' ? cnt : 0, W.e.length);
-  IA_DB.loaded = true; ia.rev++; iaWSave();
+  IA_DB.loaded = true; ia.rev++; iaWSave(); iaColdCount();
+  /* how much room the phone gives her, and whether her memory is protected */
+  try { const st = navigator.storage; if (st && st.estimate) { const m = await st.estimate(); IA_DB.used = m.usage || 0; IA_DB.quota = m.quota || 0; if (m.quota) IA_ARCH = Math.max(100000, Math.min(1000000, Math.floor((m.quota * .5) / 900))); } if (st && st.persisted) IA_DB.safe = await st.persisted(); } catch (e) {}
   if (tab === 'ia' && !ia.thinking && !ia.study) iaRender();
 }
 function iaWSave() {
@@ -3116,7 +3124,7 @@ function iaWebAdd(pg, url, more) {
   ia.rev++; iaWSaveSoon(); return e;
 }
 function iaWebDrop(title) { const W = iaW(), k = iaWKey(title), gone = W.e.filter(e => iaWKey(e.t) === k); if (!gone.length) return false; gone.forEach(iaDbDel); W.e = W.e.filter(e => iaWKey(e.t) !== k); ia.rev++; iaWSave(); return true; }
-const IA_SRCN = { wiki: 'Wikipédia', wikt: 'Wiktionnaire', wd: 'Wikidata', geo: 'geo.api.gouv.fr', jour: 'Wikipédia' };
+const IA_SRCN = { top: 'Wikidata',  wiki: 'Wikipédia', wikt: 'Wiktionnaire', wd: 'Wikidata', geo: 'geo.api.gouv.fr', jour: 'Wikipédia' };
 const iaNeed = t => iaWords(String(t || '').replace(/\s*\(.*\)$/, '')).filter(w => w.length > 2).map(iaStem);
 function iaWebMem() {
   if (!IA_WEB) return [];
@@ -3415,7 +3423,7 @@ if (IA_WEB) Object.assign(IA_SKILLS, { definir: ['📖 La définition d’un mot
   ferie: ['📅 Les jours fériés', iaFerie], crypto: ['🪙 Le prix des cryptos', iaCrypto], jour: ['📜 Ce jour-là dans l’histoire', iaDayAsk] });
 /* ---------- beyond the encyclopedias: people, news, parody, any page (outside claude.ai only) ---------- */
 /* how sure each source is: she says it every time */
-const IA_TRUST = { wiki: ['✅', 'Wikipédia'], wikt: ['✅', 'Wiktionnaire'], wd: ['✅', 'Wikidata'], geo: ['✅', 'geo.api.gouv.fr'], jour: ['✅', 'Wikipédia'],
+const IA_TRUST = { top: ['✅', 'Wikidata'],  wiki: ['✅', 'Wikipédia'], wikt: ['✅', 'Wiktionnaire'], wd: ['✅', 'Wikidata'], geo: ['✅', 'geo.api.gouv.fr'], jour: ['✅', 'Wikipédia'],
   reddit: ['💬', 'Reddit', 'Pas vérifié : c’est l’avis de quelqu’un sur Reddit.'],
   til: ['💬', 'Reddit (traduit de l’anglais)', 'Pas vérifié : quelqu’un l’a raconté sur Reddit, et c’est traduit automatiquement.'],
   actu: ['📰', 'Actus', 'C’est une actu : ça a pu changer depuis.'],
@@ -3734,6 +3742,7 @@ async function iaWdAll(list) { const L = list.filter(e => e && e.q); let n = 0; 
 const iaSecs = s => s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
 async function iaSelfStudy(n, auto) {
   if (!IA_WEB || ia.study) return;
+  if (!auto && !IA_DB.safe) { try { const st = navigator.storage; if (st && st.persist) st.persist().then(x => { IA_DB.safe = x; }); } catch (e) {} }
   const W = iaW(), C = {}, ex = [], t0 = Date.now(), total = () => Object.values(C).reduce((a, b) => a + b, 0);
   let fails = 0, k = 0;
   const msg = { r: 'a', t: '📚 Je commence à apprendre toute seule sur internet…', a: [['stopstudy', 'Arrêter', '']], study: 1 };
@@ -3749,7 +3758,7 @@ async function iaSelfStudy(n, auto) {
     k++; paint('');
     await new Promise(r => setTimeout(r, 0));
   }
-  W.last = Date.now(); iaWSave();
+  W.last = Date.now(); iaWSave(); setTimeout(iaColdCount, 1500);
   const stopped = ia.study.stop, N = total(); ia.study = null;
   msg.a = []; msg.study = 0;
   const pick = ex.slice(); const eg = []; while (eg.length < 4 && pick.length) eg.push(pick.splice(iaRand(pick.length), 1)[0]);
@@ -3956,7 +3965,7 @@ function iaFactsMem(subj) {
 }
 async function iaFactsCold(subj) {
   if (!IA_DB.db) return [];
-  const key = iaWKey(subj), ws = iaWords(subj).filter(w => w.length > 2).map(iaStem).sort((a, b) => b.length - a.length);
+  const key = iaWKey(subj), ws = iaWords(subj).filter(w => w.length > 1).map(iaStem).sort((a, b) => b.length - a.length);
   if (!ws.length) return [];
   const got = await new Promise(res => { try { const r = IA_DB.db.transaction('e').objectStore('e').index('k').getAll(ws[0], 3000); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch (e) { res([]); } });
   const L = got.filter(e => e.s === 'wd' && e.prop && e.n), exact = L.filter(e => iaWKey(e.n) === key);
@@ -3976,7 +3985,7 @@ async function iaPickFact(subj, props, noWeb) {
   let F = iaFactsMem(subj), f = pick(F);
   if (!f) { const C = await iaFactsCold(subj); if (C.length) { F = F.concat(C); f = pick(F); } }
   let name = F.length ? F[0].n : subj;
-  if (!f && IA_WEB && !noWeb) { try { const o = await iaFactsWeb(subj); if (o) { name = o.name; f = pick(o.F); F = o.F; } } catch (e) {} }
+  if (!f && IA_WEB && !noWeb) { try { const o = await iaFactsWeb(subj); if (o) { const g = pick(o.F); if (g) { name = o.name; f = g; F = o.F; } } } catch (e) {} }
   if (f) name = f.n || name;
   return { name, f, F };
 }
@@ -3984,6 +3993,7 @@ async function iaPickFact(subj, props, noWeb) {
 const IA_CMP = [[/\b(nee?s? (en )?premiere?|plus (vieux|vieille|ages?|agees?|vieilles?))\b/, ['P569', 'P571', 'P577'], 'min'], [/\bplus jeunes?\b/, ['P569', 'P571', 'P577'], 'max'],
   [/\b(morte?s?|decedee?s?) (en )?premiere?\b/, ['P570'], 'min'], [/\b(sortie?s? (en )?premiere?|plus anciens?|plus anciennes?)\b/, ['P577', 'P571', 'P569'], 'min'], [/\bplus recente?s?\b/, ['P577', 'P571', 'P569'], 'max'],
   [/\b(creee?s?|fondee?s?) (en )?premiere?\b/, ['P571', 'P577'], 'min'], [/\b(plus peuplee?s?|plus d habitants|plus de monde|plus habitee?s?)\b/, ['P1082'], 'max'], [/\b(moins peuplee?s?|moins d habitants)\b/, ['P1082'], 'min'],
+  [/\bplus (haut|haute|eleve|elevee)s?\b/, ['P2044'], 'max'], [/\bplus (long|longue)s?\b/, ['P2043'], 'max'],
   [/\bplus (grand|grande|vaste|etendu|etendue)s?\b/, ['P2046', 'P1082'], 'max'], [/\bplus (petit|petite)s?\b/, ['P2046', 'P1082'], 'min']];
 const IA_CMPW = new Set('qui quel quelle quels quelles lequel laquelle lesquels lesquelles est sont a ont le la les l un une des de du d en entre plus moins premier premiere premiers vieux vieille vieilles age agee ages agees jeune jeunes ne nee nes nees mort morte morts decede decedee sorti sortie sortis cree creee fonde fondee ancien ancienne anciens recent recente peuple peuplee peuples habitants habite habitee monde grand grande grands grandes vaste etendu etendue petit petite petits compare comparer comparaison difference ou et que qu c ce il elle ils dis moi stp svp pays ville villes jeu jeux film films personne gens vs contre avec'.split(' '));
 const IA_AGEW = new Set('quel quelle age avait a aura aurait il elle y combien d de annees annee ans an temps depuis ca fait est etait sa son ses mort morte deces decede quand sorti sortie sortis cree creee fonde fondee ne nee aujourd hui maintenant actuellement le la l au moment lors existe'.split(' '));
@@ -4016,8 +4026,8 @@ async function iaReason(u) {
       const gap = Math.abs(Math.round(vw.n - vl.n)), lead = { P569: C[2] === 'min' ? 'est né(e) avant' : 'est le/la plus jeune', P570: 'est mort(e) en premier', P577: C[2] === 'min' ? 'est sorti en premier' : 'est le plus récent', P571: C[2] === 'min' ? 'a été créé en premier' : 'est le plus récent' }[p] || 'gagne';
       txt = '👉 ' + W.name + ' ' + lead + ' : ' + iaFactTxt(fw) + ', contre ' + iaFactTxt(fl) + ' pour ' + L.name + (gap ? ' (' + iaYrs(gap) + ' d’écart).' : '.');
     } else {
-      const r = Math.max(vw.n, vl.n) / Math.max(1, Math.min(vw.n, vl.n)), unit = p === 'P2046' ? ' km²' : p === 'P1082' ? ' habitants' : '';
-      txt = '👉 ' + W.name + (p === 'P1082' ? (C[2] === 'max' ? ' a le plus d’habitants' : ' a le moins d’habitants') : C[2] === 'max' ? ' est le plus grand' : ' est le plus petit') + ' : ' + fmt(vw.n) + unit + ', contre ' + fmt(vl.n) + unit + ' pour ' + L.name + (r >= 1.1 ? ' (' + iaFmtN(Math.round(r * 10) / 10) + ' fois ' + (C[2] === 'max' ? 'plus' : 'moins') + ').' : '.');
+      const r = Math.max(vw.n, vl.n) / Math.max(1, Math.min(vw.n, vl.n)), UW = { P1082: [' a le plus d’habitants', ' a le moins d’habitants', ' habitants'], P2046: [' est le plus grand', ' est le plus petit', ' km²'], P2044: [' est le plus haut', ' est le moins haut', ' m'], P2043: [' est le plus long', ' est le moins long', ' km'] }[p] || [' gagne', ' gagne', ''], unit = UW[2];
+      txt = '👉 ' + W.name + (C[2] === 'max' ? UW[0] : UW[1]) + ' : ' + fmt(vw.n) + unit + ', contre ' + fmt(vl.n) + unit + ' pour ' + L.name + (r >= 1.1 ? ' (' + iaFmtN(Math.round(r * 10) / 10) + ' fois ' + (C[2] === 'max' ? 'plus' : 'moins') + ').' : '.');
     }
     return { t: txt + '\n(Source : Wikidata.)', x: { subj: W.name } };
   }
@@ -4057,10 +4067,22 @@ const IA_PACKS = [
   ['gens', 'les personnes très connues', 'SELECT ?c ?cLabel ?birth ?death ?occLabel WHERE { ?c wdt:P31 wd:Q5 ; wikibase:sitelinks ?sl . FILTER(?sl > 150) OPTIONAL { ?c wdt:P569 ?birth } OPTIONAL { ?c wdt:P570 ?death } OPTIONAL { ?c wdt:P106 ?occ }' + IA_LBLQ + ' LIMIT 12000'],
   ['communes', 'les villes de France', 'SELECT ?c ?cLabel ?pop WHERE { ?c wdt:P31 wd:Q484170 ; wdt:P1082 ?pop . FILTER(?pop > 30000)' + IA_LBLQ + ' LIMIT 3000'],
   ['films', 'les films connus', 'SELECT ?c ?cLabel ?date ?dirLabel WHERE { ?c wdt:P31 wd:Q11424 ; wikibase:sitelinks ?sl . FILTER(?sl > 70) OPTIONAL { ?c wdt:P577 ?date } OPTIONAL { ?c wdt:P57 ?dir }' + IA_LBLQ + ' LIMIT 8000'],
+  ['montagnes', 'les montagnes', 'SELECT ?c ?cLabel ?alt ?payLabel WHERE { ?c wdt:P31 wd:Q8502 ; wdt:P2044 ?alt . FILTER(?alt > 2500) OPTIONAL { ?c wdt:P17 ?pay }' + IA_LBLQ + ' LIMIT 8000'],
+  ['fleuves', 'les fleuves et rivières', 'SELECT ?c ?cLabel ?len WHERE { ?c wdt:P31 wd:Q4022 ; p:P2043/psv:P2043 [ wikibase:quantityAmount ?len ; wikibase:quantityUnit wd:Q828224 ] ; wikibase:sitelinks ?sl . FILTER(?sl > 10)' + IA_LBLQ + ' LIMIT 6000'],
+  ['entreprises', 'les grandes entreprises', 'SELECT ?c ?cLabel ?created ?fondLabel ?siegeLabel WHERE { ?c wdt:P31 wd:Q891723 ; wikibase:sitelinks ?sl . FILTER(?sl > 40) OPTIONAL { ?c wdt:P571 ?created } OPTIONAL { ?c wdt:P112 ?fond } OPTIONAL { ?c wdt:P159 ?siege }' + IA_LBLQ + ' LIMIT 6000'],
+  ['livres', 'les livres connus', 'SELECT ?c ?cLabel ?date ?autLabel WHERE { ?c wdt:P31 wd:Q7725634 ; wikibase:sitelinks ?sl . FILTER(?sl > 40) OPTIONAL { ?c wdt:P577 ?date } OPTIONAL { ?c wdt:P50 ?aut }' + IA_LBLQ + ' LIMIT 6000'],
+  ['clubs', 'les clubs de foot', 'SELECT ?c ?cLabel ?created ?payLabel WHERE { ?c wdt:P31 wd:Q476028 ; wikibase:sitelinks ?sl . FILTER(?sl > 25) OPTIONAL { ?c wdt:P571 ?created } OPTIONAL { ?c wdt:P17 ?pay }' + IA_LBLQ + ' LIMIT 6000'],
   ['elements', 'les éléments chimiques', 'SELECT ?c ?cLabel ?sym ?num WHERE { ?c wdt:P31 wd:Q11344 ; wdt:P246 ?sym ; wdt:P1086 ?num .' + IA_LBLQ]];
 /* a SPARQL date → a Wikidata time (1 January means the year only) */
 const iaSpTime = s => { const m = /^(-?)(\d+)-(\d\d)-(\d\d)/.exec(s || ''); if (!m) return null; const p = m[3] === '01' && m[4] === '01' ? 9 : 11; return { time: (m[1] ? '-' : '+') + m[2].padStart(4, '0') + '-' + m[3] + '-' + m[4] + 'T00:00:00Z', precision: p }; };
 const iaHashId = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return -1 - (h >>> 0); };
+const IA_TOPS = {
+  pays: [['pop', 'Les pays les plus peuplés', 'pays', ' habitants', ['le pays le plus peuplé', 'quel est le pays le plus peuplé du monde', 'les pays les plus peuplés', 'le pays avec le plus d’habitants']],
+    ['area', 'Les plus grands pays', 'pays', ' km²', ['le plus grand pays du monde', 'quel est le plus grand pays', 'les plus grands pays', 'le pays le plus vaste']]],
+  villes: [['pop', 'Les villes les plus peuplées du monde', 'ville', ' habitants', ['la ville la plus peuplée du monde', 'la plus grande ville du monde', 'les plus grandes villes du monde', 'quelle est la plus grande ville du monde']]],
+  communes: [['pop', 'Les villes les plus peuplées de France', 'france', ' habitants', ['la plus grande ville de France', 'la ville la plus peuplée de France', 'les plus grandes villes de France']]],
+  montagnes: [['alt', 'Les plus hautes montagnes', 'haut', ' m', ['la plus haute montagne du monde', 'quelle est la plus haute montagne', 'le plus haut sommet du monde', 'les plus hautes montagnes']]],
+  fleuves: [['len', 'Les plus longs fleuves et rivières', 'long', ' km', ['le plus long fleuve du monde', 'quel est le plus long fleuve', 'la plus longue rivière', 'les plus longs fleuves']]] };
 async function iaPack(pk) {
   const [id, label, q] = pk, W = iaW(), r = await iaGet(IA_SPARQL + encodeURIComponent(q), 55000);
   const rows = (r && r.results && r.results.bindings) || [], items = new Map(), val = (b, k) => b[k] ? b[k].value : null;
@@ -4100,6 +4122,17 @@ async function iaPack(pk) {
     if (it.date.date) dt(it, 'date', 'P577', 'sortie', 'Sortie de ');
     if (it.date.birth) dt(it, 'birth', 'P569', 'naissance', 'Naissance de ');
     if (it.date.death) dt(it, 'death', 'P570', 'mort', 'Mort de ');
+    if (it.date.created) dt(it, 'created', 'P571', 'création', 'Création de ');
+    if (N.alt) mk(it, 'P2044', 'altitude', 'Altitude de ' + it.name + ' : ' + fmt(Math.round(N.alt)) + ' m.', ['altitude de N', 'hauteur de N', 'quelle est la hauteur de N', 'combien mesure N'], Math.round(N.alt));
+    if (N.len) mk(it, 'P2043', 'longueur', 'Longueur de ' + it.name + ' : ' + fmt(Math.round(N.len)) + ' km.', ['longueur de N', 'quelle est la longueur de N', 'combien mesure N'], Math.round(N.len));
+    if (S.fondLabel) mk(it, 'P112', 'fondateur', 'Fondateur de ' + it.name + ' : ' + list(S.fondLabel) + '.', asks('P112'));
+    if (S.siegeLabel) mk(it, 'P159', 'siège', 'Siège de ' + it.name + ' : ' + list(S.siegeLabel) + '.', asks('P159'));
+    if (S.autLabel) mk(it, 'P50', 'auteur', 'Auteur de ' + it.name + ' : ' + list(S.autLabel) + '.', asks('P50'));
+  }
+  /* rankings: the top 10, kept « en tête » to answer « la plus haute montagne du monde » */
+  for (const [k, title, n2, unit, phr] of (IA_TOPS[id] || [])) {
+    const L = [...items.values()].filter(it => it.num[k] > 0).sort((a, b) => b.num[k] - a.num[k]).slice(0, 10);
+    if (L.length >= 3) iaWebAdd({ title, extract: title + ' (Wikidata) :\n' + L.map((it, i) => '- ' + (i + 1) + '. ' + it.name + ' : ' + fmt(Math.round(it.num[k])) + unit).join('\n') }, '', { s: 'top', n: n2, p: phr });
   }
   W.packs = W.packs || {}; W.packs[id] = Date.now(); iaWSaveSoon();
   return n;
@@ -4202,7 +4235,7 @@ async function iaReply(t) {
   const ca = iaCalc(t); if (ca) return iaSay(ca[0] + ' = ' + iaFmtN(ca[1]));
   if (IA_WEB) { const cu = iaCurParse(t); if (cu && (cu.two || /\d/.test(t) && /\b(en|vaut|combien)\b/.test(low))) { const o = await iaChange({ text: t }); return iaSay(o.t, o.a); } }
   const u = iaUnderstand(t), b = u.list[0];
-  if (b && b.s >= .6 && !(IA_WEB && b.g.a != null && b.m && b.s < .85 && iaRoute(low)) && (!u.list[1] || b.s - u.list[1].s > .06 || iaKey(b.g) === iaKey(u.list[1].g))) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: b.s >= .8 ? 3 : 1 });
+  if (b && b.s >= .6 && !(IA_WEB && b.g.a != null && b.m && b.s < .85 && iaRoute(low)) && (!u.list[1] || b.s - u.list[1].s > .06 || iaKey(b.g) === iaKey(u.list[1].g) || b.s >= .95)) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: b.s >= .8 ? 3 : 1 });
   if (IA_WEB && !(b && b.s >= .6)) {
     const cf = await iaColdFind(t);
     if (cf && !(cf.s < .85 && iaRoute(low))) { const e = iaWake(cf.e), o = iaEnrich(e); return iaSay(iaWebAns(e) + o.t, iaWebBtns(e).concat(o.a), Object.assign({ q: t, fb: 1, cold: 1, webT: e.t }, o.subj ? { subj: o.subj } : {})); }
@@ -4356,7 +4389,7 @@ function iaPanel() {
       IA_WEB && iaW().e.length ? [el('h4', { class: 'ia-h' }, 'Ce qu’elle a appris toute seule sur internet (' + iaW().e.length + ', les 60 derniers)'), el('p', { class: 'ia-legend' }, '✅ sûr   📰 actu   💬 avis de quelqu’un   🌐 page web   😂 faux exprès'), iaW().e.slice(-60).reverse().map(e => el('div', { class: 'row' },
         el('div', { class: 'main' }, el('span', { class: 't' }, e.t), el('span', { class: 's' }, iaSrcTag(e) + ' : ' + iaShort(e.x.replace(/\n/g, ' '), 80) + ', ' + iaDay(e.d))),
         el('button', { class: 'x', type: 'button', 'aria-label': 'Oublier : ' + e.t, onclick: () => { iaWebDrop(e.t); iaRender(); } }, '✕')))] : null,
-      IA_WEB ? el('p', { class: 'ia-bg' }, IA_DB.ok ? '🧠 Sa mémoire : ' + fmt(iaW().e.length) + ' choses en tête (réponses instantanées) et ' + fmt(Math.max(0, IA_DB.count - iaW().e.length)) + ' de plus dans ses archives, sur ' + fmt(IA_ARCH) + ' possibles. Tout est rangé dans ton téléphone.' : '🧠 Sa mémoire internet : ' + fmt(iaW().e.length) + ' choses sur 4 000.') : null,
+      IA_WEB ? el('p', { class: 'ia-bg' }, IA_DB.ok ? '🧠 Sa mémoire : ' + fmt(iaW().e.length) + ' choses en tête (réponses instantanées) et ' + fmt(IA_DB.cold || 0) + ' de plus dans ses archives, sur ' + fmt(IA_ARCH) + ' possibles. Tout est rangé dans ton téléphone' + (IA_DB.used ? ' (' + fmt(Math.round(IA_DB.used / 1048576)) + ' Mo)' : '') + (IA_DB.safe ? ', et protégé : le téléphone ne l’effacera pas pour faire de la place.' : '.') : '🧠 Sa mémoire internet : ' + fmt(iaW().e.length) + ' choses sur 4 000.') : null,
       kws.length ? [el('h4', { class: 'ia-h' }, 'Les mots-clés qu’elle a trouvés toute seule'), el('p', { class: 'ia-kw' }, kws.slice(0, 24).map(([w, h]) => el('span', {}, '« ' + h.word + ' » → ' + iaLabel(h.g).replace(/^\S+\s*/, ''))))] : null,
       el('p', { class: 'ia-learn' }, 'De ce que tu coches : ' + iaLearned().split('\n')[0].replace(/^- /, '')),
       facts.length ? [el('h4', { class: 'ia-h' }, 'Ce qu’on lui a dit'), facts.map(m => row(m, m.t, 'Info'))] : null,
@@ -5401,7 +5434,7 @@ function boot(data) {
   initSync();
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).then(() => IA_WEB ? load('cours8.json') : null).then(iaStudy).then(() => load('cours9.json')).then(iaStudy).then(() => IA_WEB ? load('cours10.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours11.json') : null).then(iaStudy).catch(() => {}); })
+Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).then(() => IA_WEB ? load('cours8.json') : null).then(iaStudy).then(() => load('cours9.json')).then(iaStudy).then(() => IA_WEB ? load('cours10.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours11.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours12.json') : null).then(iaStudy).catch(() => {}); })
   .catch(err => { console.error(err); $('#loading').hidden = false; $('#loading').textContent = 'Les données de la carte ne se chargent pas. Vérifie ta connexion puis rouvre la page.'; });
 })();
 </script>
