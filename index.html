@@ -2474,6 +2474,7 @@ function iaStudy(c) {
   if (!ia.courses.includes(c.v)) {
     ia.courses.push(c.v);
     if (c.v === 1) ia.log.push({ r: 'a', t: 'J’ai suivi mon premier cours : ' + c.ex.length + ' façons de demander les choses, que j’ai apprises.\nMaintenant j’apprends aussi toute seule :\n- je repère les mots-clés dans ce que vous me dites\n- je lis le site pour deviner de quoi tu parles\n- quand tu utilises une de mes réponses, je retiens ta phrase\n- je peux te demander de m’entraîner', a: [['quiz', '🎓 M’entraîner', '']] });
+    else if (c.v === 11) ia.log.push({ r: 'a', t: '🤔 Je sais raisonner maintenant avec ce que je sais :\n- comparer : « qui est né en premier, Victor Hugo ou Napoléon ? », « lequel est le plus peuplé entre la France et l’Allemagne ? »\n- calculer des âges et des durées : « quel âge avait Mozart à sa mort ? », « Minecraft est sorti il y a combien de temps ? »\nEt je lis encore plus vite : des paquets de Wikidata m’apprennent des milliers de faits d’un coup (pays, villes, jeux vidéo, films, gens connus, éléments chimiques).', a: [['study', '📚 Apprendre toute seule', '']] });
     else if (c.v === 10) ia.log.push({ r: 'a', t: '🗄️ Ma mémoire a deux étages maintenant :\n- en tête : les 30 000 choses les plus récentes, pour répondre tout de suite\n- mes archives : jusqu’à 300 000 choses, que je retrouve en un clin d’œil\nEt je lis bien plus vite : jusqu’à 100 pages par tour, pendant que je range les faits et les mots en même temps. Sur le Wi-Fi, j’apprends sans arrêt quand le site est ouvert (le turbo).', a: [['study', '📚 Apprendre toute seule', '']] });
     else if (c.v === 9) ia.log.push({ r: 'a', t: '🦊 J’ai un vrai visage de renard maintenant ! Et je comprends mieux :\n- je comprends les fautes de frappe dans les mots que je connais\n' + (IA_WEB ? '- je suis la conversation : après « c’est qui Victor Hugo », tu peux dire « et il est mort quand ? » ou « dis m’en plus »\n- mes réponses sont plus complètes : l’essentiel en bref, et des sujets proches à explorer\n' : '') + 'Essaie !', a: [] });
     else if (c.v === 8) ia.log.push({ r: 'a', t: '🧠 J’ai une bien plus grande mémoire maintenant :\n- je peux retenir 25 000 choses, rangées dans ton téléphone\n- je retrouve aussi ce qui est écrit dans les pages, pas seulement leur titre\n- je lis environ 50 pages par tour, et 10 tours quand tu me dis d’apprendre\n- en fond, j’apprends toutes les 5 minutes quand le site est ouvert\nEssaie de me demander un détail que j’ai lu.', a: [['study', '📚 Apprendre toute seule', '']] });
@@ -3045,7 +3046,7 @@ function iaWSave() {
   /* « en tête » is full: the oldest things stay in the archives only */
   const cap = IA_DB.ok ? IA_CAP : 4000;
   if (W.e.length > cap) { const cut = W.e.length - cap; if (!IA_DB.ok) W.e.slice(0, cut).forEach(iaDbDel); W.e = W.e.slice(cut); ia.rev++; }
-  if (IA_DB.ok) { if (!IA_DB.loaded) return; iaDbFlush(); const meta = Object.assign({}, W); delete meta.e; try { localStorage.setItem(IA_WLS, JSON.stringify(meta)); } catch (x) {} return; }
+  if (IA_DB.ok) { if (!IA_DB.loaded) return; iaDbFlush(); const meta = Object.assign({}, W); delete meta.e; try { localStorage.setItem(IA_WLS, JSON.stringify(meta)); } catch (x) {} if (typeof iaLblSave === 'function') iaLblSave(); return; }
   /* no IndexedDB (some private modes): the small store, and the oldest things go first when it is full */
   for (let k = 0; k < 8; k++) { try { localStorage.setItem(IA_WLS, JSON.stringify(W)); return; } catch (e) { if (W.e.length < 50) return; W.e = W.e.slice(Math.ceil(W.e.length * .12)); ia.rev++; } }
 }
@@ -3061,13 +3062,13 @@ function iaDoneFast(W) {
 /* which of these she already has, « en tête » or in her archives, without loading them */
 async function iaHave(keys) {
   const K = iaKM(), W = iaW(), have = new Set(keys.filter(k => K.key.has(k) || W.done.includes(k))), rest = keys.filter(k => !have.has(k));
-  if (!IA_DB.db || !rest.length || IA_DB.count <= W.e.length) return have;
+  if (!IA_DB.db || !rest.length) return have;
   await new Promise(res => { try { const ix = IA_DB.db.transaction('e').objectStore('e').index('key'); let n = rest.length; rest.forEach(k => { const r = ix.getKey(k); r.onsuccess = () => { if (r.result != null) have.add(k); if (!--n) res(); }; r.onerror = () => { if (!--n) res(); }; }); } catch (e) { res(); } });
   return have;
 }
 /* her archives: the things that share the rarest words of the question, scored like her head does */
 async function iaColdFind(text) {
-  if (!IA_WEB || !IA_DB.db || IA_DB.count <= iaW().e.length) return null;
+  if (!IA_WEB || !IA_DB.db) return null;
   const q = iaFeat(text), qs = new Set(q.ws), ws = [...qs].filter(w => w.length > 2).slice(0, 8);
   if (!ws.length) return null;
   const K = iaKM();
@@ -3294,19 +3295,19 @@ async function iaWdFacts(qid, name, pre) {
   const one = p => { const c = best(p)[0]; return c ? c.mainsnak.datavalue.value : null; };
   for (const [p, what, asks] of IA_WDP) {
     const cl = best(p); if (!cl.length) continue;
-    let txt = '';
-    if (p === 'P569' || p === 'P570') { const d = iaWdTime(one(p)), pl = lab(one(p === 'P569' ? 'P19' : 'P20')); if (d) txt = (p === 'P569' ? 'Naissance de ' : 'Mort de ') + n + ' : ' + d + (pl ? ', à ' + pl : '') + '.'; }
-    else if (p === 'P1082') { let c = cl[0], y = ''; for (const x of cl) { const q = x.qualifiers && x.qualifiers.P585 && x.qualifiers.P585[0].datavalue; const t = q ? q.value.time : ''; if (t > y) { y = t; c = x; } } const a = Math.round(+c.mainsnak.datavalue.value.amount); txt = 'Population de ' + n + ' : ' + fmt(a) + ' habitants' + (y ? ' (en ' + y.slice(1, 5) + ')' : '') + '.'; }
-    else if (p === 'P2046') { const v = one(p); if (v && /Q712226$/.test(v.unit || '')) txt = 'Superficie de ' + n + ' : ' + fmt(Math.round(+v.amount)) + ' km².'; }
-    else if (p === 'P571' || p === 'P577') { const ds = cl.map(c => c.mainsnak.datavalue.value).filter(v => v.time).sort((a, b) => a.time < b.time ? -1 : 1); const d = ds[0] ? iaWdTime(ds[0]) : ''; if (d) txt = (p === 'P571' ? 'Création de ' : 'Sortie de ') + n + ' : ' + d + '.'; }
+    let txt = '', val = null;
+    if (p === 'P569' || p === 'P570') { val = one(p); const d = iaWdTime(val), pl = lab(one(p === 'P569' ? 'P19' : 'P20')); if (d) txt = (p === 'P569' ? 'Naissance de ' : 'Mort de ') + n + ' : ' + d + (pl ? ', à ' + pl : '') + '.'; }
+    else if (p === 'P1082') { let c = cl[0], y = ''; for (const x of cl) { const q = x.qualifiers && x.qualifiers.P585 && x.qualifiers.P585[0].datavalue; const t = q ? q.value.time : ''; if (t > y) { y = t; c = x; } } const a = Math.round(+c.mainsnak.datavalue.value.amount); val = a; txt = 'Population de ' + n + ' : ' + fmt(a) + ' habitants' + (y ? ' (en ' + y.slice(1, 5) + ')' : '') + '.'; }
+    else if (p === 'P2046') { const v = one(p); if (v && /Q712226$/.test(v.unit || '') && (val = Math.round(+v.amount)) >= 0) txt = 'Superficie de ' + n + ' : ' + fmt(Math.round(+v.amount)) + ' km².'; }
+    else if (p === 'P571' || p === 'P577') { const ds = cl.map(c => c.mainsnak.datavalue.value).filter(v => v.time).sort((a, b) => a.time < b.time ? -1 : 1); val = ds[0] || null; const d = ds[0] ? iaWdTime(ds[0]) : ''; if (d) txt = (p === 'P571' ? 'Création de ' : 'Sortie de ') + n + ' : ' + d + '.'; }
     else { const vs = cl.slice(0, 3).map(c => lab(c.mainsnak.datavalue.value)).filter(Boolean); if (vs.length) txt = what.replace(/^./, x => x.toUpperCase()) + ' de ' + n + ' : ' + vs.join(', ') + '.'; }
-    if (txt) out.push({ p, what, txt, asks: asks.map(a => a.replace('N', n)), n });
+    if (txt) out.push({ p, what, txt, asks: asks.map(a => a.replace('N', n)), n, v: val });
   }
   return out;
 }
 async function iaLearnFacts(qid, name) {
   const F = await iaWdFacts(qid, name);
-  return F.map(f => iaWebAdd({ title: f.n + ' — ' + f.what, extract: f.txt }, 'https://www.wikidata.org/wiki/' + qid, { s: 'wd', n: f.n, p: f.asks, prop: f.p })).filter(Boolean);
+  return F.map(f => iaWebAdd({ title: f.n + ' — ' + f.what, extract: f.txt }, 'https://www.wikidata.org/wiki/' + qid, { s: 'wd', n: f.n, p: f.asks, prop: f.p, v: f.v })).filter(Boolean);
 }
 const IA_FAITQ = [[/\b(ou|où) (est|etait|était) (ne|née|nee|né)\b|lieu de naissance/, 'P569'], [/\b(ne|née|nee|né|naissance|anniversaire)\b/, 'P569'], [/\b(mort|morte|deces|décès|decede)\b/, 'P570'],
   [/\b(population|habitants?)\b/, 'P1082'], [/\bcapitale\b/, 'P36'], [/\b(metier|métier|profession|fait (quoi )?dans la vie|travail|boulot)\b/, 'P106'], [/\bnationalite|nationalité\b/, 'P27'],
@@ -3324,6 +3325,7 @@ async function iaFact(u) {
   const low = norm(u.text), want = (IA_FAITQ.find(([re]) => re.test(low)) || [])[1];
   const subj = u.text.replace(/[?!.,]/g, ' ').split(/\s+/).filter(w => w && !IA_FAITW.has(iaTok(w))).join(' ').replace(/^(l['’]|d['’])/i, '').trim();
   if (!subj) return { t: 'Sur qui ou sur quoi ? Par exemple « quand est né Victor Hugo ».' };
+  if (want) { const m = await iaPickFact(subj, [want], true); if (m.f) return { t: m.f.x + '\n(Source : Wikidata, dans ma mémoire.)', a: iaWebBtns(m.f), x: { subj: m.name, webT: m.f.t } }; }
   try {
     const sr = await iaGet('https://fr.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=' + encodeURIComponent(subj)), h = sr && sr.query && sr.query.search && sr.query.search[0];
     if (!h) { iaQueue(subj); return { t: 'Je n’ai rien trouvé sur « ' + subj + ' ».' }; }
@@ -3671,18 +3673,18 @@ async function iaWdMany(list) {
   const r = await iaGet(IA_WDAPI + 'props=claims|labels&ids=' + L0.map(e => e.q).join('|'), 15000), ents = (r && r.entities) || {};
   const ids = new Set();
   for (const e of L0) { const E = ents[e.q]; if (E && E.claims) for (const x of await iaWdFacts(e.q, e.t, { E, refs: 1 })) ids.add(x); }
-  const L = {}; for (const x of ids) if (IA_LBL.has(x)) L[x] = IA_LBL.get(x);
+  iaLblLoad(); const L = {}; for (const x of ids) if (IA_LBL.has(x)) L[x] = IA_LBL.get(x);
   const all = [...ids].filter(x => !IA_LBL.has(x)).slice(0, 200);
   await Promise.allSettled(Array.from({ length: Math.ceil(all.length / 50) }, (_, i) => iaGet(IA_WDAPI + 'props=labels&ids=' + all.slice(i * 50, i * 50 + 50).join('|'))
-    .then(lr => { if (IA_LBL.size > 30000) IA_LBL.clear(); for (const [k, x] of Object.entries((lr && lr.entities) || {})) { L[k] = x.labels && x.labels.fr && x.labels.fr.value; IA_LBL.set(k, L[k]); } })));
+    .then(lr => { if (IA_LBL.size > 30000) IA_LBL.clear(); for (const [k, x] of Object.entries((lr && lr.entities) || {})) { L[k] = x.labels && x.labels.fr && x.labels.fr.value; IA_LBL.set(k, L[k]); IA_LBL.dirty = 1; } })));
   let n = 0;
-  for (const e of L0) { const E = ents[e.q]; if (!E || !E.claims) continue; for (const f of await iaWdFacts(e.q, e.t, { E, L })) if (iaWebAdd({ title: f.n + ' — ' + f.what, extract: f.txt }, 'https://www.wikidata.org/wiki/' + e.q, { s: 'wd', n: f.n, p: f.asks, prop: f.p })) n++; }
+  for (const e of L0) { const E = ents[e.q]; if (!E || !E.claims) continue; for (const f of await iaWdFacts(e.q, e.t, { E, L })) if (iaWebAdd({ title: f.n + ' — ' + f.what, extract: f.txt }, 'https://www.wikidata.org/wiki/' + e.q, { s: 'wd', n: f.n, p: f.asks, prop: f.p, v: f.v })) n++; }
   return n;
 }
-const IA_OKIND = { iaStudyReddit: 'reddit', iaStudyNews: 'actu', iaStudyTil: 'til', iaStudyGorafi: 'gorafi', iaStudyWeb: 'web' };
+const IA_OKIND = { iaStudyPack: 'pack', iaStudyReddit: 'reddit', iaStudyNews: 'actu', iaStudyTil: 'til', iaStudyGorafi: 'gorafi', iaStudyWeb: 'web' };
 const IA_KINDS = [['wiki', 'page Wikipédia', 'pages Wikipédia'], ['wd', 'fait précis (Wikidata)', 'faits précis (Wikidata)'], ['wikt', 'mot (Wiktionnaire)', 'mots (Wiktionnaire)'],
   ['actu', 'actu', 'actus'], ['reddit', 'question Reddit et sa réponse', 'questions Reddit et leur réponse'], ['til', 'anecdote Reddit (traduite)', 'anecdotes Reddit (traduites)'],
-  ['gorafi', 'fausse info du Gorafi', 'fausses infos du Gorafi'], ['web', 'page trouvée sur le web', 'pages trouvées sur le web'], ['jour', 'jour dans l’histoire', 'jours dans l’histoire'], ['feries', 'calendrier des jours fériés', 'calendriers des jours fériés']];
+  ['gorafi', 'fausse info du Gorafi', 'fausses infos du Gorafi'], ['web', 'page trouvée sur le web', 'pages trouvées sur le web'], ['pack', 'paquet de faits (Wikidata)', 'paquets de faits (Wikidata)'], ['jour', 'jour dans l’histoire', 'jours dans l’histoire'], ['feries', 'calendrier des jours fériés', 'calendriers des jours fériés']];
 /* one round: ~10 Wikipédia pages and another source at the same time, then their facts and two words */
 const IA_LBL = new Map();
 async function iaRound(paint, k) {
@@ -3720,9 +3722,10 @@ async function iaRound(paint, k) {
     if (!ok && err) throw err;
   };
   const o1 = W.ot || 0, others = [IA_OTHER[o1 % IA_OTHER.length], IA_OTHER[(o1 + 1) % IA_OTHER.length]]; W.ot = o1 + 2;
+  others.push(iaStudyPack);
   const [A, ...B] = await Promise.allSettled([wiki(), ...others.map(f => f(paint))]);
   if (A.status === 'rejected' && B.every(x => x.status === 'rejected')) throw A.reason;
-  B.forEach((x, i) => { if (x.status === 'fulfilled') x.value.forEach(t => add(IA_OKIND[others[i].name] || 'web', t)); });
+  B.forEach((x, i) => { if (x.status === 'fulfilled') { x.value.forEach(t => add(IA_OKIND[others[i].name] || 'web', t)); if (x.value.facts) C.wd = (C.wd || 0) + x.value.facts; } });
   paint('les faits précis (Wikidata) et les mots (Wiktionnaire)');
   await Promise.all([wd, wk]);
   return { C, ex };
@@ -3857,21 +3860,22 @@ async function iaMore(c) {
 }
 /* following the conversation: « et il est mort quand ? » after an answer about Victor Hugo */
 const IA_PRON = /\b(il|elle|ils|elles|lui|eux|celui-ci|celle-ci)\b/i, IA_POSS = /\b(sa|son|ses|leur|leurs)\b/i;
-const IA_KNOW = ['fait', 'definir', 'internet', 'web', 'expliquer', 'commune', 'jour'];
+const IA_KNOW = ['raisonne', 'fait', 'definir', 'internet', 'web', 'expliquer', 'commune', 'jour'];
 function iaFollow(t) {
   const c = ia.ctx; if (!c || Date.now() - c.d > 20 * 60e3 || ia.pending) return null;
   const low = norm(t).trim();
   if (/^(dis[- ]m en plus|dis m en plus|dis[- ]moi en plus|encore|et apres|plus de details|continue|raconte[- ]m en plus|developpe|tu en sais plus|t en sais plus|en savoir plus)\b/.test(low)) return { more: 1 };
   if (/^(retiens|apprends|note|souviens|sache|oublie|efface|tu t appel|je t appel|appelle)/.test(low)) return null;
-  const pr = IA_PRON.test(low), po = IA_POSS.test(low), lead = /^et\b/.test(low);
+  const low0 = low.replace(/\bil (y a|faut|fait|pleut|neige|reste|est (quelle )?heure)\b/g, ' '), pr = IA_PRON.test(low0), po = IA_POSS.test(low), lead = /^et\b/.test(low);
   if (!pr && !po && !lead) return null;
   if (t.trim().split(/\s+/).slice(1).some(w => /^[A-ZÀ-Ý]/.test(w))) return null;
+  { const fw = t.trim().split(/\s+/)[0] || '', w0 = iaTok(fw); if (/^[A-ZÀ-Ý]/.test(fw) && !IA_STOP.has(w0) && !/^(et|il|elle|ils|elles|lui|quand|ou|qui|quoi|quel|quelle|quels|quelles|combien|comment|pourquoi|dis|sa|son|ses|leur|leurs|a)$/.test(w0)) return null; }
   const u0 = iaUnderstand(t), b0 = u0.list[0];
   if (!IA_FAITQ.some(([re]) => re.test(low)) && b0 && b0.s >= .6 && b0.g.s && !IA_KNOW.includes(b0.g.s)) return null;
   if (!/\?|\b(quand|ou|qui|quoi|quel|quelle|quels|quelles|combien|comment|pourquoi|c est|date|population|habitants|capitale|metier|ne|nee|mort|morte|age|taille|superficie|monnaie)\b/.test(low)) return null;
   let r = t.trim().replace(/^et\s+/i, '').replace(/[?!.]+\s*$/, '').trim();
-  if (pr) r = r.replace(/\b(il|elle|ils|elles|lui|eux|celui-ci|celle-ci)\b/gi, c.s);
-  if (po) r = r.replace(/\b(sa|son|ses|leur|leurs)\b\s*/gi, '') + ' de ' + c.s;
+  if (pr) r = r.replace(/\b(il|elle|ils|elles|lui|eux|celui-ci|celle-ci)\b(?! y a| faut| fait| pleut| neige| reste| est (?:quelle )?heure)/gi, c.s);
+  if (po) r = r.replace(/\b(sa|son|ses|leur|leurs)\b\s*/gi, '') + (pr ? '' : ' de ' + c.s);
   else if (!pr) r = r + ' de ' + c.s;
   return { t: r.replace(/\s+/g, ' ').trim() };
 }
@@ -3927,6 +3931,190 @@ function iaSiteNames() {
   return IA_SN;
 }
 function iaSiteHit(low) { const ws = iaWords(low).filter(w => w.length > 2 && !IA_QW.has(w)).map(iaStem); if (!ws.length) return false; const ph = ' ' + ws.join(' ') + ' '; return iaSiteNames().some(n => n.includes(ph)); }
+/* ---------- reasoning with what she knows ---------- */
+const IA_MOISN = { janvier: 1, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12 };
+/* a fact's value: a date → { y, mo, d, n } (n = year with decimals), an amount → { n } */
+function iaFactVal(f) {
+  if (!f) return null;
+  const v = f.v;
+  if (v && typeof v === 'object' && v.time) { const m = /^([+-])(\d+)-(\d\d)-(\d\d)/.exec(v.time); if (m) { const y = (m[1] === '-' ? -1 : 1) * +m[2], mo = v.precision >= 10 ? +m[3] : 0, d = v.precision >= 11 ? +m[4] : 0; return { y, mo, d, n: y + ((mo || 1) - 1) / 12 + ((d || 1) - 1) / 365, date: 1 }; } }
+  if (typeof v === 'number') return { n: v };
+  const t = norm(String(f.x || '').split(' : ').slice(1).join(' : '));
+  if (/^(P569|P570|P571|P577)$/.test(f.prop)) { const m = /(?:(1er|\d{1,2}) )?(?:(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre) )?(\d{1,4})( av)?/.exec(t); if (m) { const y = (m[4] ? -1 : 1) * +m[3], mo = m[2] ? IA_MOISN[m[2]] : 0, d = m[1] ? (m[1] === '1er' ? 1 : +m[1]) : 0; return { y, mo, d, n: y + ((mo || 1) - 1) / 12 + ((d || 1) - 1) / 365, date: 1 }; } return null; }
+  const m = /(\d[\d\s  ]*)/.exec(String(f.x || '').split(' : ').slice(1).join(' : '));
+  return m ? { n: +m[1].replace(/[\s  ]/g, '') } : null;
+}
+const iaFactTxt = f => String(f.x || '').split(' : ').slice(1).join(' : ').replace(/\.$/, '').replace(/, à .*$/, '');
+const iaLe = f => { const v = iaFactVal(f); return v && v.mo ? 'le ' : 'en '; };
+const iaYears = (a, b) => b.y - a.y - (a.mo && b.mo && (b.mo < a.mo || (b.mo === a.mo && a.d && b.d && b.d < a.d)) ? 1 : 0);
+const iaToday = () => { const d = new Date(); return { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate() }; };
+/* facts about a subject: what she knows first (« Hugo » finds « Victor Hugo »), else Wikipédia + Wikidata */
+function iaFactsMem(subj) {
+  const key = iaWKey(subj); if (!key) return [];
+  const L = iaW().e.filter(e => e.s === 'wd' && e.prop && e.n), exact = L.filter(e => iaWKey(e.n) === key);
+  return exact.length ? exact : L.filter(e => (' ' + iaWKey(e.n) + ' ').includes(' ' + key + ' '));
+}
+async function iaFactsCold(subj) {
+  if (!IA_DB.db) return [];
+  const key = iaWKey(subj), ws = iaWords(subj).filter(w => w.length > 2).map(iaStem).sort((a, b) => b.length - a.length);
+  if (!ws.length) return [];
+  const got = await new Promise(res => { try { const r = IA_DB.db.transaction('e').objectStore('e').index('k').getAll(ws[0], 3000); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch (e) { res([]); } });
+  const L = got.filter(e => e.s === 'wd' && e.prop && e.n), exact = L.filter(e => iaWKey(e.n) === key);
+  return exact.length ? exact : L.filter(e => (' ' + iaWKey(e.n) + ' ').includes(' ' + key + ' '));
+}
+async function iaFactsWeb(subj) {
+  const sr = await iaGet('https://fr.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=' + encodeURIComponent(subj)), h = sr && sr.query && sr.query.search && sr.query.search[0];
+  if (!h) return null;
+  const pg = await iaGet('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(h.title.replace(/ /g, '_')));
+  if (!pg || !pg.wikibase_item) return null;
+  if (pg.extract && pg.type !== 'disambiguation') iaWebAdd(pg, ((pg.content_urls && (pg.content_urls.mobile || pg.content_urls.desktop)) || {}).page || '', { q: pg.wikibase_item });
+  const F = await iaLearnFacts(pg.wikibase_item, pg.title);
+  return { F, name: (F[0] && F[0].n) || pg.title };
+}
+async function iaPickFact(subj, props, noWeb) {
+  const pick = F => { for (const p of props) { const f = F.filter(e => e.prop === p && iaFactVal(e)).pop(); if (f) return f; } return null; };
+  let F = iaFactsMem(subj), f = pick(F);
+  if (!f) { const C = await iaFactsCold(subj); if (C.length) { F = F.concat(C); f = pick(F); } }
+  let name = F.length ? F[0].n : subj;
+  if (!f && IA_WEB && !noWeb) { try { const o = await iaFactsWeb(subj); if (o) { name = o.name; f = pick(o.F); F = o.F; } } catch (e) {} }
+  if (f) name = f.n || name;
+  return { name, f, F };
+}
+/* comparisons: which property, and who wins */
+const IA_CMP = [[/\b(nee?s? (en )?premiere?|plus (vieux|vieille|ages?|agees?|vieilles?))\b/, ['P569', 'P571', 'P577'], 'min'], [/\bplus jeunes?\b/, ['P569', 'P571', 'P577'], 'max'],
+  [/\b(morte?s?|decedee?s?) (en )?premiere?\b/, ['P570'], 'min'], [/\b(sortie?s? (en )?premiere?|plus anciens?|plus anciennes?)\b/, ['P577', 'P571', 'P569'], 'min'], [/\bplus recente?s?\b/, ['P577', 'P571', 'P569'], 'max'],
+  [/\b(creee?s?|fondee?s?) (en )?premiere?\b/, ['P571', 'P577'], 'min'], [/\b(plus peuplee?s?|plus d habitants|plus de monde|plus habitee?s?)\b/, ['P1082'], 'max'], [/\b(moins peuplee?s?|moins d habitants)\b/, ['P1082'], 'min'],
+  [/\bplus (grand|grande|vaste|etendu|etendue)s?\b/, ['P2046', 'P1082'], 'max'], [/\bplus (petit|petite)s?\b/, ['P2046', 'P1082'], 'min']];
+const IA_CMPW = new Set('qui quel quelle quels quelles lequel laquelle lesquels lesquelles est sont a ont le la les l un une des de du d en entre plus moins premier premiere premiers vieux vieille vieilles age agee ages agees jeune jeunes ne nee nes nees mort morte morts decede decedee sorti sortie sortis cree creee fonde fondee ancien ancienne anciens recent recente peuple peuplee peuples habitants habite habitee monde grand grande grands grandes vaste etendu etendue petit petite petits compare comparer comparaison difference ou et que qu c ce il elle ils dis moi stp svp pays ville villes jeu jeux film films personne gens vs contre avec'.split(' '));
+const IA_AGEW = new Set('quel quelle age avait a aura aurait il elle y combien d de annees annee ans an temps depuis ca fait est etait sa son ses mort morte deces decede quand sorti sortie sortis cree creee fonde fondee ne nee aujourd hui maintenant actuellement le la l au moment lors existe'.split(' '));
+const iaSubjW = (s, stop) => s.split(/\s+/).filter(w => w && !stop.has(iaTok(w))).join(' ').replace(/^(l['’]|d['’])/i, '').replace(/[?!.,;:]+/g, '').trim();
+function iaTwo(t) {
+  const s = t.replace(/[?!.]+\s*$/, '').trim();
+  let m = /\bentre\s+(.+?)\s+et\s+(.+)$/i.exec(s);
+  if (!m) { const seg = s.split(/\s*[,:]\s*/).find(x => /\s(ou|et|vs|contre)\s/i.test(x)); if (seg) m = /^(.*?)\s+(?:ou|et|vs|contre)\s+(.+)$/i.exec(seg); }
+  if (!m) m = /^(.+?)\s+(?:est|a|compte|fait)\s+(?:plus|moins)\b.*?\bque\s+(.+)$/i.exec(s);
+  if (!m) return null;
+  const a = iaSubjW(m[1], IA_CMPW), b = iaSubjW(m[2], IA_CMPW);
+  return a && b && iaWKey(a) !== iaWKey(b) ? [a, b] : null;
+}
+const IA_AGE = /\b(quel age|a quel age|age (avait|a|de|aurait)|combien d (annees|ans)|il y a combien|ca fait combien|depuis combien)\b/;
+const iaReasonable = low => (IA_CMP.some(([re]) => re.test(low)) && /\b(entre|ou|et|que|vs|contre)\b/.test(low)) || IA_AGE.test(low) || /\b(compare|comparer|difference entre)\b/.test(low);
+const iaYrs = k => k + ' an' + (Math.abs(k) > 1 ? 's' : '');
+async function iaReason(u) {
+  const t = u.text, low = norm(t);
+  const two = iaTwo(t), C = IA_CMP.find(([re]) => re.test(low));
+  if (two && C) {
+    const [A, B] = await Promise.all(two.map(x => iaPickFact(x, C[1])));
+    if (!A.f || !B.f) { const miss = [A, B].filter(x => !x.f).map(x => x.name).join(' et '); return { t: 'Je n’ai pas trouvé l’info pour ' + miss + '. Essaie avec le nom complet.' }; }
+    let fa = A.f, fb = B.f;
+    if (fa.prop !== fb.prop) { const p = C[1].find(x => A.F.some(e => e.prop === x && iaFactVal(e)) && B.F.some(e => e.prop === x && iaFactVal(e))); if (p) { fa = A.F.filter(e => e.prop === p).pop(); fb = B.F.filter(e => e.prop === p).pop(); } }
+    const va = iaFactVal(fa), vb = iaFactVal(fb);
+    if (va.n === vb.n) return { t: 'Égalité : ' + A.name + ' et ' + B.name + ' ont la même valeur (' + iaFactTxt(fa) + ').\n(Source : Wikidata.)' };
+    const aWins = C[2] === 'min' ? va.n < vb.n : va.n > vb.n, W = aWins ? A : B, L = aWins ? B : A, fw = aWins ? fa : fb, fl = aWins ? fb : fa, vw = aWins ? va : vb, vl = aWins ? vb : va, p = fw.prop;
+    let txt;
+    if (vw.date) {
+      const gap = Math.abs(Math.round(vw.n - vl.n)), lead = { P569: C[2] === 'min' ? 'est né(e) avant' : 'est le/la plus jeune', P570: 'est mort(e) en premier', P577: C[2] === 'min' ? 'est sorti en premier' : 'est le plus récent', P571: C[2] === 'min' ? 'a été créé en premier' : 'est le plus récent' }[p] || 'gagne';
+      txt = '👉 ' + W.name + ' ' + lead + ' : ' + iaFactTxt(fw) + ', contre ' + iaFactTxt(fl) + ' pour ' + L.name + (gap ? ' (' + iaYrs(gap) + ' d’écart).' : '.');
+    } else {
+      const r = Math.max(vw.n, vl.n) / Math.max(1, Math.min(vw.n, vl.n)), unit = p === 'P2046' ? ' km²' : p === 'P1082' ? ' habitants' : '';
+      txt = '👉 ' + W.name + (p === 'P1082' ? (C[2] === 'max' ? ' a le plus d’habitants' : ' a le moins d’habitants') : C[2] === 'max' ? ' est le plus grand' : ' est le plus petit') + ' : ' + fmt(vw.n) + unit + ', contre ' + fmt(vl.n) + unit + ' pour ' + L.name + (r >= 1.1 ? ' (' + iaFmtN(Math.round(r * 10) / 10) + ' fois ' + (C[2] === 'max' ? 'plus' : 'moins') + ').' : '.');
+    }
+    return { t: txt + '\n(Source : Wikidata.)', x: { subj: W.name } };
+  }
+  if (two && /\b(compare|comparer|comparaison|difference)\b/.test(low)) {
+    const [A, B] = await Promise.all(two.map(x => iaPickFact(x, ['P569', 'P1082', 'P577', 'P571'])));
+    const side = X => X.F.length ? X.name + ' :\n' + iaBrief(X.F) : X.name + ' : je n’ai rien trouvé.';
+    return { t: '⚖️ Je compare :\n' + side(A) + '\n' + side(B) + '\n(Source : Wikidata.)' };
+  }
+  if (IA_AGE.test(low)) {
+    const subj = iaSubjW(t.replace(/[?!.]+\s*$/, ''), IA_AGEW);
+    if (!subj || /^(tu|toi|vous|foxia)$/i.test(subj) || /\bas[- ]tu\b|\bt as\b/.test(low)) return { t: 'Moi ? Je suis née le 6 décembre 2026, alors je suis toute jeune 🦊. Mais j’apprends vite !' };
+    const death = /\b(mort|morte|deces|decede|decedee|disparu)\b/.test(low), thing = /\b(sorti|sortie|sortis|cree|creee|fonde|fondee|existe)\b/.test(low);
+    if (thing) {
+      const X = await iaPickFact(subj, ['P577', 'P571']); if (!X.f) return { t: 'Je n’ai pas trouvé la date pour ' + X.name + '.' };
+      const v = iaFactVal(X.f), k = iaYears(v, iaToday());
+      return { t: X.name + (X.f.prop === 'P577' ? ' est sorti' : ' a été créé') + ' il y a ' + iaYrs(k) + ' (' + iaFactTxt(X.f) + ').\n(Source : Wikidata.)', x: { subj: X.name } };
+    }
+    const B = await iaPickFact(subj, ['P569']); if (!B.f) return { t: 'Je n’ai pas trouvé la date de naissance de ' + B.name + '.' };
+    const vb = iaFactVal(B.f), D = (B.F || []).filter(e => e.prop === 'P570' && iaFactVal(e)).pop() || (death ? (await iaPickFact(subj, ['P570'])).f : null), vd = D && iaFactVal(D);
+    const approx = !vb.mo ? 'environ ' : '';
+    if (vd) { const k = iaYears(vb, vd); return { t: B.name + ' est mort(e) à ' + approx + iaYrs(k) + ' : né(e) ' + iaLe(B.f) + iaFactTxt(B.f) + ', mort(e) ' + iaLe(D) + iaFactTxt(D) + '.' + (death ? '' : '\nAujourd’hui, ça ferait ' + iaYrs(iaYears(vb, iaToday())) + ' depuis sa naissance.') + '\n(Source : Wikidata.)', x: { subj: B.name } }; }
+    if (death) return { t: 'Je ne trouve pas de date de mort pour ' + B.name + '. Né(e) ' + iaLe(B.f) + iaFactTxt(B.f) + ', ça fait ' + approx + iaYrs(iaYears(vb, iaToday())) + '.\n(Source : Wikidata.)', x: { subj: B.name } };
+    return { t: B.name + ' a ' + approx + iaYrs(iaYears(vb, iaToday())) + ' (né(e) ' + iaLe(B.f) + iaFactTxt(B.f) + ').\n(Source : Wikidata.)', x: { subj: B.name } };
+  }
+  return { t: 'Pose-moi une comparaison (« qui est né en premier, Hugo ou Napoléon ? ») ou un calcul d’âge (« quel âge avait Mozart à sa mort ? »).' };
+}
+IA_ROUTES.unshift([/./, () => iaReason, iaReasonable]);
+if (IA_WEB) IA_SKILLS.raisonne = ['🤔 Comparer ou calculer un âge', iaReason];
+
+/* ---------- knowledge packs: thousands of facts in one Wikidata query ---------- */
+const IA_SPARQL = 'https://query.wikidata.org/sparql?format=json&query=';
+const IA_LBLQ = ' SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". } }';
+const IA_PACKS = [
+  ['pays', 'les pays du monde', 'SELECT ?c ?cLabel ?capLabel ?pop ?area ?curLabel WHERE { ?c wdt:P31 wd:Q6256 . OPTIONAL { ?c wdt:P36 ?cap } OPTIONAL { ?c wdt:P1082 ?pop } OPTIONAL { ?c wdt:P2046 ?area } OPTIONAL { ?c wdt:P38 ?cur }' + IA_LBLQ],
+  ['jeux', 'les jeux vidéo connus', 'SELECT ?c ?cLabel ?date ?devLabel WHERE { ?c wdt:P31 wd:Q7889 ; wikibase:sitelinks ?sl . FILTER(?sl > 35) OPTIONAL { ?c wdt:P577 ?date } OPTIONAL { ?c wdt:P178 ?dev }' + IA_LBLQ + ' LIMIT 8000'],
+  ['villes', 'les grandes villes du monde', 'SELECT ?c ?cLabel ?pop ?payLabel WHERE { ?c wdt:P31 wd:Q1637706 ; wdt:P1082 ?pop . OPTIONAL { ?c wdt:P17 ?pay }' + IA_LBLQ + ' LIMIT 4000'],
+  ['gens', 'les personnes très connues', 'SELECT ?c ?cLabel ?birth ?death ?occLabel WHERE { ?c wdt:P31 wd:Q5 ; wikibase:sitelinks ?sl . FILTER(?sl > 150) OPTIONAL { ?c wdt:P569 ?birth } OPTIONAL { ?c wdt:P570 ?death } OPTIONAL { ?c wdt:P106 ?occ }' + IA_LBLQ + ' LIMIT 12000'],
+  ['communes', 'les villes de France', 'SELECT ?c ?cLabel ?pop WHERE { ?c wdt:P31 wd:Q484170 ; wdt:P1082 ?pop . FILTER(?pop > 30000)' + IA_LBLQ + ' LIMIT 3000'],
+  ['films', 'les films connus', 'SELECT ?c ?cLabel ?date ?dirLabel WHERE { ?c wdt:P31 wd:Q11424 ; wikibase:sitelinks ?sl . FILTER(?sl > 70) OPTIONAL { ?c wdt:P577 ?date } OPTIONAL { ?c wdt:P57 ?dir }' + IA_LBLQ + ' LIMIT 8000'],
+  ['elements', 'les éléments chimiques', 'SELECT ?c ?cLabel ?sym ?num WHERE { ?c wdt:P31 wd:Q11344 ; wdt:P246 ?sym ; wdt:P1086 ?num .' + IA_LBLQ]];
+/* a SPARQL date → a Wikidata time (1 January means the year only) */
+const iaSpTime = s => { const m = /^(-?)(\d+)-(\d\d)-(\d\d)/.exec(s || ''); if (!m) return null; const p = m[3] === '01' && m[4] === '01' ? 9 : 11; return { time: (m[1] ? '-' : '+') + m[2].padStart(4, '0') + '-' + m[3] + '-' + m[4] + 'T00:00:00Z', precision: p }; };
+const iaHashId = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return -1 - (h >>> 0); };
+async function iaPack(pk) {
+  const [id, label, q] = pk, W = iaW(), r = await iaGet(IA_SPARQL + encodeURIComponent(q), 55000);
+  const rows = (r && r.results && r.results.bindings) || [], items = new Map(), val = (b, k) => b[k] ? b[k].value : null;
+  for (const b of rows) {
+    const qid = (val(b, 'c') || '').split('/').pop(), name = val(b, 'cLabel');
+    if (!qid || !name || /^Q\d+$/.test(name)) continue;
+    let it = items.get(qid); if (!it) items.set(qid, it = { qid, name, set: {}, num: {}, date: {} });
+    for (const k of Object.keys(b)) {
+      if (k === 'c' || k === 'cLabel') continue;
+      const v = b[k].value, typ = b[k].datatype || '';
+      if (/dateTime$/.test(typ)) { if (!it.date[k] || v < it.date[k]) it.date[k] = v; }
+      else if (/(decimal|integer|double|float)$/.test(typ)) it.num[k] = Math.max(it.num[k] || 0, +v);
+      else if (!/^Q\d+$/.test(v) && !/^https?:/.test(v)) { (it.set[k] = it.set[k] || new Set()).add(v); }
+    }
+  }
+  const asks = p => (IA_WDP.find(x => x[0] === p) || [0, 0, []])[2];
+  let n = 0;
+  const mk = (it, p, what, txt, ask, v) => {
+    const title = it.name + ' — ' + what, more = { s: 'wd', n: it.name, p: ask.map(a => a.replace('N', it.name)), prop: p, v }, u = 'https://www.wikidata.org/wiki/' + it.qid;
+    if (!IA_DB.ok) { if (n < 2000 && iaWebAdd({ title, extract: txt }, u, more)) n++; return; }
+    const e = Object.assign({ t: title, x: txt, u, d: Date.now() }, more); e.key = iaEKey(e); e.k = iaEWords(e); e.i = iaHashId(e.key); e.pk = id; iaDbPut(e); n++;
+  };
+  const list = k => [...(k || [])].slice(0, 3).join(', ');
+  const dt = (it, k, p, what, Lead) => { const v = iaSpTime(it.date[k]); if (v) mk(it, p, what, Lead + it.name + ' : ' + iaWdTime(v) + '.', asks(p), v); };
+  for (const it of items.values()) {
+    const N = it.num, S = it.set;
+    if (N.pop) mk(it, 'P1082', 'population', 'Population de ' + it.name + ' : ' + fmt(Math.round(N.pop)) + ' habitants.', asks('P1082'), Math.round(N.pop));
+    if (N.area) mk(it, 'P2046', 'superficie', 'Superficie de ' + it.name + ' : ' + fmt(Math.round(N.area)) + ' km².', asks('P2046'), Math.round(N.area));
+    if (S.capLabel) mk(it, 'P36', 'capitale', 'Capitale de ' + it.name + ' : ' + list(S.capLabel) + '.', asks('P36'));
+    if (S.curLabel) mk(it, 'P38', 'monnaie', 'Monnaie de ' + it.name + ' : ' + list(S.curLabel) + '.', asks('P38'));
+    if (S.payLabel) mk(it, 'P17', 'pays', 'Pays de ' + it.name + ' : ' + list(S.payLabel) + '.', ['dans quel pays est N', 'pays de N']);
+    if (S.devLabel) mk(it, 'P178', 'développeur', 'Développeur de ' + it.name + ' : ' + list(S.devLabel) + '.', asks('P178'));
+    if (S.dirLabel) mk(it, 'P57', 'réalisateur', 'Réalisateur de ' + it.name + ' : ' + list(S.dirLabel) + '.', ['qui a réalisé N', 'réalisateur de N']);
+    if (S.occLabel) mk(it, 'P106', 'métier', 'Métier de ' + it.name + ' : ' + list(S.occLabel) + '.', asks('P106'));
+    if (S.sym) mk(it, 'P246', 'symbole', 'Symbole chimique de ' + it.name + ' : ' + list(S.sym) + '.', ['symbole de N', 'symbole chimique de N']);
+    if (N.num) mk(it, 'P1086', 'numéro atomique', 'Numéro atomique de ' + it.name + ' : ' + N.num + '.', ['numéro atomique de N']);
+    if (it.date.date) dt(it, 'date', 'P577', 'sortie', 'Sortie de ');
+    if (it.date.birth) dt(it, 'birth', 'P569', 'naissance', 'Naissance de ');
+    if (it.date.death) dt(it, 'death', 'P570', 'mort', 'Mort de ');
+  }
+  W.packs = W.packs || {}; W.packs[id] = Date.now(); iaWSaveSoon();
+  return n;
+}
+async function iaStudyPack(paint) {
+  const W = iaW(), P = W.packs || {}, F = W.packFail || {}, now = Date.now();
+  const pk = IA_PACKS.find(([id]) => (!P[id] || now - P[id] > 30 * 864e5) && !(F[id] && now - F[id] < 864e5));
+  if (!pk) return [];
+  paint('📦 un paquet de Wikidata : ' + pk[1]);
+  try { const n = await iaPack(pk); const out = n ? ['📦 ' + pk[1] + ' : ' + fmt(n) + ' faits d’un coup'] : []; out.facts = n; return out; }
+  catch (e) { W.packFail = Object.assign(W.packFail || {}, { [pk[0]]: now }); iaWSaveSoon(); return []; }
+}
+/* the Wikidata labels she knows, kept between visits */
+function iaLblLoad() { if (IA_LBL.loaded) return; IA_LBL.loaded = 1; try { const o = JSON.parse(localStorage.getItem('gta100ialbl') || '{}'); for (const k in o) IA_LBL.set(k, o[k]); } catch (e) {} }
+function iaLblSave() { if (!IA_LBL.dirty) return; IA_LBL.dirty = 0; try { localStorage.setItem('gta100ialbl', JSON.stringify(Object.fromEntries([...IA_LBL].slice(-8000)))); } catch (e) {} }
 /* ---- lui parler ---- */
 const iaSay = (t, a, extra) => Object.assign({ r: 'a', t, a: a || [] }, extra || {});
 async function iaRun(g, u, best) {
@@ -4021,7 +4209,7 @@ async function iaReply(t) {
   }
   if (IA_WEB) {
     const r = iaRoute(low) || (IA_FAITQ.some(([re]) => re.test(low)) && /\b(quand|ou|qui|quel|quelle|combien|date|population|capitale|metier|nationalite|superficie|monnaie|auteur|fondateur|developpeur|createur)\b/.test(low) ? [0, iaFact] : null);
-    if (r) { const o = await r[1]({ text: t, raw: u.raw }); if (o.none || o.t === IA_NONET) { const rc = iaRecall(t, false); if (rc) return rc; if (b && b.s >= .5 && b.g.a != null) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: 1 }); } return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: { [iaDefineAsk.name]: 'definir', [iaFerie.name]: 'ferie', [iaCrypto.name]: 'crypto', [iaDayAsk.name]: 'jour', [iaCommune.name]: 'commune', [iaFact.name]: 'fait', [iaRedditAsk.name]: 'reddit', [iaActus.name]: 'actus', [iaGorafi.name]: 'gorafi', [iaWebSearch.name]: 'web', [iaWiki.name]: 'internet' }[r[1].name] }, fb: 1 }, o.x || {})); }
+    if (r) { const o = await r[1]({ text: t, raw: u.raw }); if (o.none || o.t === IA_NONET) { const rc = iaRecall(t, false); if (rc) return rc; if (b && b.s >= .5 && b.g.a != null) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: 1 }); } return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: { [iaDefineAsk.name]: 'definir', [iaFerie.name]: 'ferie', [iaCrypto.name]: 'crypto', [iaDayAsk.name]: 'jour', [iaCommune.name]: 'commune', [iaFact.name]: 'fait', [iaRedditAsk.name]: 'reddit', [iaActus.name]: 'actus', [iaGorafi.name]: 'gorafi', [iaWebSearch.name]: 'web', [iaWiki.name]: 'internet', [iaReason.name]: 'raisonne' }[r[1].name] }, fb: 1 }, o.x || {})); }
   }
   if (IA_WEB && !(b && b.s >= .5)) { const rc = iaRecall(t, true); if (rc) return rc; }
   if (b && b.s >= .3 && IA_WEB && b.g.a != null && /\?|\b(qui|quoi|quel|quelle|quels|quelles|comment|pourquoi|c est|qu est)\b/.test(low)) { const o = await iaWiki({ text: t, raw: u.raw }); if (!o.none) return iaSay('J’ai cherché sur internet.\n' + o.t, o.a, Object.assign({ q: t, g: { s: 'internet' }, fb: 1, self: 2 }, o.x || {})); }
@@ -5213,7 +5401,7 @@ function boot(data) {
   initSync();
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).then(() => IA_WEB ? load('cours8.json') : null).then(iaStudy).then(() => load('cours9.json')).then(iaStudy).then(() => IA_WEB ? load('cours10.json') : null).then(iaStudy).catch(() => {}); })
+Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).then(() => IA_WEB ? load('cours8.json') : null).then(iaStudy).then(() => load('cours9.json')).then(iaStudy).then(() => IA_WEB ? load('cours10.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours11.json') : null).then(iaStudy).catch(() => {}); })
   .catch(err => { console.error(err); $('#loading').hidden = false; $('#loading').textContent = 'Les données de la carte ne se chargent pas. Vérifie ta connexion puis rouvre la page.'; });
 })();
 </script>
