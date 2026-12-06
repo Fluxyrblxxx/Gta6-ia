@@ -2465,6 +2465,7 @@ function iaStudy(c) {
   if (!ia.courses.includes(c.v)) {
     ia.courses.push(c.v);
     if (c.v === 1) ia.log.push({ r: 'a', t: 'J’ai suivi mon premier cours : ' + c.ex.length + ' façons de demander les choses, que j’ai apprises.\nMaintenant j’apprends aussi toute seule :\n- je repère les mots-clés dans ce que vous me dites\n- je lis le site pour deviner de quoi tu parles\n- quand tu utilises une de mes réponses, je retiens ta phrase\n- je peux te demander de m’entraîner', a: [['quiz', '🎓 M’entraîner', '']] });
+    else if (c.v === 6) ia.log.push({ r: 'a', t: '🔎 Je peux chercher sur tout le web maintenant, comme sur Google :\n- je te donne les premiers résultats, avec leur site\n- je lis le premier pour te le résumer, et je retiens tout\n- si Wikipédia n’a rien, je cherche sur tout le web toute seule\n- quand j’apprends toute seule, je cherche aussi sur le web ce que je ne savais pas\nEssaie « cherche sur google les meilleurs jeux de 2026 ».', a: [] });
     else if (c.v === 5) ia.log.push({ r: 'a', t: '🌍 J’apprends maintenant ailleurs que dans les encyclopédies. Et je te dis toujours si c’est sûr ou pas :\n- 💬 Reddit : les questions des gens et la réponse la plus votée (pas vérifié)\n- 💬 « Today I learned » sur Reddit, traduit de l’anglais (pas vérifié)\n- 📰 les actus de franceinfo, Le Monde, jeuxvideo.com et Numerama\n- 😂 Le Gorafi : des fausses infos pour rire, et je te préviens que c’est faux\n- 🌐 n’importe quelle page : envoie-moi un lien\nQuand ce n’est pas sûr, tu peux comparer avec Wikipédia.\nEssaie « les actus » ou « qu’en pensent les gens de la raclette ».', a: [] });
     else if (c.v === 4) ia.log.push({ r: 'a', t: '🌐 J’ai trouvé d’autres sources que Wikipédia, et j’apprends aussi dedans toute seule :\n- le Wiktionnaire pour la définition des mots\n- Wikidata pour les faits précis : dates de naissance, population, date de sortie d’un jeu…\n- geo.api.gouv.fr pour les villes de France\n- le calendrier officiel des jours fériés\n- CoinGecko pour le prix des cryptos\n- les pages « date » de Wikipédia pour ce jour-là dans l’histoire\nEssaie « définition de éphémère » ou « quand est né Victor Hugo ».', a: [] });
     else if (c.v === 3) ia.log.push({ r: 'a', t: '🌐 J’ai internet maintenant ! Je peux :\n- te donner la météo de n’importe quelle ville\n- chercher sur Wikipédia ce que je ne sais pas encore, et le retenir si tu veux\n- convertir des euros en dollars, livres, yens…\nEssaie « météo à Paris » ou « c’est qui Victor Hugo ».', a: [] });
@@ -3090,19 +3091,19 @@ async function iaMeteo(u) {
   } catch (e) { return { t: IA_NONET }; }
 }
 const IA_LEAD = /^(?:(?:cherche|recherche|regarde|trouve)(?:[- ]moi)?|renseigne[- ]toi|c['’ ]?est qui|qui (?:est|était|etait)|c['’ ]?est quoi|qu['’]est[- ]ce (?:que|qu['’])(?: c['’]est que)?|parle[- ]moi|infos?|dis[- ]moi (?:tout|ce que tu sais)|d[ée]finition|sur|dans|en ligne|internet|wikip[ée]dia|le web|de|du|des|d['’])(?:\s+|$)/i;
-function iaWikiQuery(text) { let q = text.trim().replace(/[?!.]+$/, '').trim(), p; do { p = q; q = q.replace(IA_LEAD, '').trim(); } while (q !== p && q); return q.replace(/\s+(?:sur (?:internet|wikip[ée]dia)|en ligne)$/i, '').replace(/^(?:le|la|les|l['’]|un|une)\s*/i, '').trim(); }
+function iaWikiQuery(text) { let q = text.trim().replace(/[?!.]+$/, '').trim(), p; do { p = q; q = q.replace(IA_LEAD, '').trim(); } while (q !== p && q); return q.replace(/\s+(?:sur (?:internet|wikip[ée]dia)|en ligne)$/i, '').replace(/^(?:(?:les|le|la|une|un|des)\s+|l['’]\s*)/i, '').trim(); }
 async function iaWiki(u) {
   const q = iaWikiQuery(u.text);
   if (!q) { ia.pending = { ask: 'internet' }; return { t: 'Je cherche quoi sur internet ?' }; }
   try {
     const sr = await iaGet('https://fr.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=' + encodeURIComponent(q)), hit = sr && sr.query && sr.query.search && sr.query.search[0];
-    if (!hit) { iaQueue(q); return { t: 'Je n’ai rien trouvé sur Wikipédia pour « ' + q + ' ».', none: 1 }; }
+    if (!hit) { iaQueue(q); const w = await iaWebSearch({ text: q }); if (!w.none) { w.t = 'Rien sur Wikipédia, alors j’ai cherché sur tout le web.\n' + w.t; return w; } return { t: 'Je n’ai rien trouvé sur Wikipédia ni sur le web pour « ' + q + ' ».', none: 1 }; }
     const pg = await iaGet('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(hit.title.replace(/ /g, '_')));
     const url = ((pg.content_urls && (pg.content_urls.mobile || pg.content_urls.desktop)) || {}).page || 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(hit.title.replace(/ /g, '_'));
     const ex = iaShort(pg.extract || '', 520);
     if (!ex) return { t: 'J’ai trouvé la page « ' + hit.title + ' », mais sans résumé.', a: [['link', 'Lire sur Wikipédia', url]] };
     const kept = pg.type !== 'disambiguation' ? iaWebAdd(pg, url) : null; if (kept) iaCurious(kept.t, 2);
-    return { t: 'D’après Wikipédia (« ' + (pg.title || hit.title) + ' ») :\n' + ex + (pg.type === 'disambiguation' ? '\nCe mot a plusieurs sens : précise si ce n’est pas ça.' : ''), a: [['link', 'Lire sur Wikipédia', url]], x: kept ? { webT: kept.t } : null };
+    return { t: 'D’après Wikipédia (« ' + (pg.title || hit.title) + ' ») :\n' + ex + (pg.type === 'disambiguation' ? '\nCe mot a plusieurs sens : précise si ce n’est pas ça.' : ''), a: [['link', 'Lire sur Wikipédia', url], ['websearch', '🔎 Chercher sur tout le web', q]], x: kept ? { webT: kept.t } : null };
   } catch (e) { return { t: IA_NONET, none: 1 }; }
 }
 const IA_CUR = [['dollars canadiens', 'CAD'], ['dollar canadien', 'CAD'], ['livres sterling', 'GBP'], ['livre sterling', 'GBP'], ['francs suisses', 'CHF'], ['franc suisse', 'CHF'], ['euros', 'EUR'], ['euro', 'EUR'], ['eur', 'EUR'],
@@ -3323,6 +3324,7 @@ function iaWebAns(e) {
   if (src === 'til') return '💬 ' + e.x + '\n(' + T[2] + ')';
   if (src === 'actu') return '📰 ' + (e.site || 'Actu') + ', ' + iaDay(e.d) + ' : « ' + e.t + ' »' + (e.x && e.x !== e.t ? '\n' + e.x : '') + '\n(' + T[2] + ')';
   if (src === 'gorafi') return '😂 Le Gorafi : « ' + e.t + ' »' + (e.x && e.x !== e.t ? '\n' + e.x : '') + '\n(' + T[2] + ')';
+  if (src === 'web') return '🔎 Ce que j’avais trouvé sur le web pour « ' + e.t + ' » :\n' + e.x + '\n(' + T[2] + ')';
   if (src === 'page') return '🌐 J’ai lu « ' + e.t + ' » (' + e.site + ') :\n' + e.x + '\n(' + T[2] + ')';
   return e.x + '\n(Source : ' + (IA_SRCN[src] || src) + '.)';
 }
@@ -3339,6 +3341,7 @@ function iaSavais(e) {
   if (src === 'til') return { t: 'Tu savais ? ' + e.x + '\n(💬 Lu sur Reddit et traduit de l’anglais : pas vérifié.)', a };
   if (src === 'actu') return { t: '📰 Une actu que j’ai lue (' + e.site + ', ' + iaDay(e.d) + ') : ' + e.t, a };
   if (src === 'reddit') return { t: '💬 Sur Reddit, quelqu’un a demandé « ' + e.t + ' ». La réponse la plus votée : ' + s1(e.x) + '\n(Pas vérifié.)', a };
+  if (src === 'web') return { t: '🔎 Un jour, j’ai cherché « ' + e.t + ' » sur le web. ' + e.x.split('\n')[0].replace(/^- /, 'Premier résultat : '), a };
   if (src === 'page') return { t: 'Tu savais ? ' + s1(e.x) + '\n(🌐 Lu sur ' + e.site + ' : pas vérifié.)', a };
   if (src === 'wiki') return { t: 'Tu savais ? ' + s1(e.x) + '\n(Je l’ai lu toute seule sur Wikipédia.)' };
   return { t: 'Tu savais ? ' + s1(e.x.replace(/\n/g, ' ')) + '\n(Source : ' + (IA_SRCN[src] || src) + '.)' };
@@ -3482,6 +3485,72 @@ async function iaLink(u) {
 IA_ROUTES.push([/\bgorafi\b|fausses? (infos?|nouvelles?|actus?)|fake news|infos? bidon|(un|des) trucs? faux/, () => iaGorafi], [/\breddit\b|les gens (en )?pensent|qu en pensent les gens|avis des gens|(que|ce que) disent les gens|les gens disent/, () => iaRedditAsk],
   [/\b(actus?|actualites?|actualite|news|flash info|dernieres nouvelles|infos du jour|nouvelles du jour)\b/, () => iaActus]);
 if (IA_WEB) Object.assign(IA_SKILLS, { reddit: ['💬 L’avis des gens (Reddit)', iaRedditAsk], actus: ['📰 Les actus', iaActus], gorafi: ['😂 Une fausse info (pour rire)', iaGorafi], lien: ['🔗 Lire une page web', iaLink] });
+/* ---------- the whole web, like Google (outside claude.ai only) ---------- */
+IA_TRUST.web = ['🔎', 'Recherche web', 'Pas vérifié : ce sont des résultats trouvés sur le web.'];
+IA_SRCN.web = 'Recherche web';
+const iaHost = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+/* DuckDuckGo hides the real address in « uddg », Bing in « u » (a1 + base64) */
+function iaRealUrl(h) {
+  try {
+    const u = new URL(h, 'https://duckduckgo.com/');
+    if (/duckduckgo\.com$/.test(u.hostname) && u.searchParams.get('uddg')) return u.searchParams.get('uddg');
+    if (/bing\.com$/.test(u.hostname) && /^\/ck\//.test(u.pathname)) { const b = (u.searchParams.get('u') || '').replace(/^a1/, '').replace(/-/g, '+').replace(/_/g, '/'); return b ? atob(b + '==='.slice((b.length + 3) % 4)) : ''; }
+    return u.href;
+  } catch (e) { return ''; }
+}
+const iaTxtOf = n => n ? n.textContent.replace(/\s+/g, ' ').trim() : '';
+const IA_ENGINES = [
+  ['https://html.duckduckgo.com/html/?kl=fr-fr&q=', d => [...d.querySelectorAll('.result')].filter(r => !r.classList.contains('result--ad')).map(r => { const a = r.querySelector('a.result__a'); return a ? { t: iaTxtOf(a), u: iaRealUrl(a.getAttribute('href') || ''), x: iaTxtOf(r.querySelector('.result__snippet')) } : null; })],
+  ['https://lite.duckduckgo.com/lite/?kl=fr-fr&q=', d => { const S = [...d.querySelectorAll('td.result-snippet')]; return [...d.querySelectorAll('a.result-link')].map((a, i) => ({ t: iaTxtOf(a), u: iaRealUrl(a.getAttribute('href') || ''), x: iaTxtOf(S[i]) })); }],
+  ['https://www.bing.com/search?setlang=fr&cc=FR&q=', d => [...d.querySelectorAll('li.b_algo')].map(r => { const a = r.querySelector('h2 a'); return a ? { t: iaTxtOf(a), u: iaRealUrl(a.getAttribute('href') || ''), x: iaTxtOf(r.querySelector('.b_caption p, p')) } : null; })]];
+async function iaSearchWeb(q) {
+  let err = null, answered = false;
+  for (const [base, parse] of IA_ENGINES) {
+    try {
+      const d = new DOMParser().parseFromString(await iaProxy(base + encodeURIComponent(q)), 'text/html'); answered = true;
+      const seen = new Set(), l = parse(d).filter(r => r && r.t && /^https?:\/\//.test(r.u) && !/(^|\.)(duckduckgo|bing)\.com$/.test(iaHost(r.u)) && iaOk(r.t + ' ' + r.x) && !seen.has(r.u) && seen.add(r.u));
+      if (l.length) return l.slice(0, 6);
+    } catch (e) { err = e; }
+  }
+  if (err && !answered) throw err;
+  return [];
+}
+function iaWebQuery(text) {
+  const q = String(text || '').replace(/[?!.]+\s*$/, ' ')
+    .replace(/\b(fais|fait|lance|tape)( moi)?( une)? recherches?( google| web| internet)?( sur| de| pour)?(?=\s|$)/gi, ' ')
+    .replace(/\b(sur|dans|avec|via) (google|le web|tout le web|internet|tout internet)(?=\s|$)/gi, ' ').replace(/\b(va|tape)(?=\s|$)/gi, ' ')
+    .replace(/\b(google|partout|stp|svp)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+  return iaWikiQuery(q).replace(/^(?:ça|ca|cela|moi)$/i, '').trim();
+}
+async function iaWebSearch(u) {
+  const q = iaWebQuery(u.text);
+  if (!q) { ia.pending = { ask: 'web' }; return { t: 'Je cherche quoi sur le web ?' }; }
+  let L;
+  try { L = await iaSearchWeb(q); }
+  catch (e) { const m = iaW().e.filter(x => x.s === 'web' && iaWKey(x.t) === iaWKey(q)).pop(); return m ? { t: 'Pas d’internet, mais j’avais déjà cherché ça :\n' + iaWebAns(m) } : { t: IA_NONET, none: 1 }; }
+  if (!L.length) return { t: 'Je n’ai rien trouvé sur le web pour « ' + q + ' ».', none: 1 };
+  const top = L.slice(0, 4), list = top.map(r => '- ' + r.t + ' (' + iaHost(r.u) + ')' + (r.x ? ' : ' + iaShort(r.x, 140) : '')).join('\n');
+  let page = null; const first = top.find(r => /^https:\/\//.test(r.u));
+  if (first) { try { const pg = await iaReadUrl(first.u); if (pg.x && pg.x.length > 60 && iaOk(pg.t + ' ' + pg.x)) page = iaWebAdd({ title: pg.t, extract: pg.x }, first.u, { s: 'page', site: pg.site, n: iaKeyW(pg.t, 1)[0] || '', p: [pg.t, 'résume ' + pg.t] }); } catch (e) {} }
+  const kept = iaWebAdd({ title: q, extract: list + (page ? '\nLe premier résultat dit : ' + iaShort(page.x, 300) : '') }, first ? first.u : '', { s: 'web', n: iaKeyW(q, 1)[0] || '', p: [q, 'cherche ' + q, 'cherche sur google ' + q] });
+  return { t: '🔎 J’ai cherché « ' + q + ' » sur tout le web :\n' + list + (page ? '\nJ’ai lu le premier résultat (' + page.site + ') :\n' + iaShort(page.x, 400) : '') + '\n(Pas vérifié : ce sont des résultats du web. Je l’ai retenu.)',
+    a: top.filter(r => /^https:\/\//.test(r.u)).slice(0, 3).map(r => ['link', iaHost(r.u), r.u]), x: kept ? { webT: kept.t } : null };
+}
+/* self-study: what she could not answer, or what she just read, searched on the whole web */
+async function iaStudyWeb(paint) {
+  const W = iaW(), seen = t => W.done.includes(iaWKey('web:' + t)), pool = W.e.filter(e => !e.s || e.s === 'wiki').slice(-12).map(e => e.t.replace(/\s*\(.*\)$/, '')).filter(t => !seen(t));
+  const topic = W.q.slice().reverse().find(t => !seen(t)) || (pool.length ? pool[iaRand(pool.length)] : null);
+  if (!topic) return [];
+  paint('« ' + topic + ' » sur tout le web');
+  const L = await iaSearchWeb(topic); W.done.push(iaWKey('web:' + topic)); iaWSave();
+  const r = L.find(x => /^https:\/\//.test(x.u) && !/wikipedia\.org$/.test(iaHost(x.u))); if (!r) return [];
+  const pg = await iaReadUrl(r.u); if (!pg.x || pg.x.length < 60 || !iaOk(pg.t + ' ' + pg.x)) return [];
+  const e = iaWebAdd({ title: pg.t, extract: pg.x }, r.u, { s: 'page', site: pg.site, n: iaKeyW(pg.t, 1)[0] || '', p: [pg.t] });
+  return e ? ['🔎 « ' + iaShort(topic, 40) + ' » sur le web : ' + iaShort(pg.t, 50) + ' (' + pg.site + ')'] : [];
+}
+IA_OTHER.splice(2, 0, iaStudyWeb); IA_OTHER.push(iaStudyWeb);
+IA_ROUTES.push([/\b(cherche|recherche|regarde|trouve)\b.*\bsur (internet|wikipedia)\b/, () => iaWiki], [/\bgoogle\b|recherche (web|internet)|\b(cherche|recherche|regarde|trouve)\b.*\b(sur (le|tout le) web|partout|sur tout internet)\b/, () => iaWebSearch]);
+if (IA_WEB) IA_SKILLS.web = ['🔎 Chercher sur tout le web (comme Google)', iaWebSearch];
 /* ---- lui parler ---- */
 const iaSay = (t, a, extra) => Object.assign({ r: 'a', t, a: a || [] }, extra || {});
 async function iaRun(g, u, best) {
@@ -3491,7 +3560,7 @@ async function iaRun(g, u, best) {
   return iaSay('Je ne sais plus faire ça.');
 }
 const iaLabel = g => g.s ? (IA_SKILLS[g.s] || ['?'])[0] : g.a != null ? 'Répondre « ' + g.a.slice(0, 60) + (g.a.length > 60 ? '…' : '') + ' »' : 'Te dire : ' + g.f.slice(0, 60);
-const IA_FAV = (IA_WEB ? ['internet', 'actus', 'fait', 'definir'] : []).concat(['quoifaire', 'chercher', 'expliquer', 'calcul', 'blague', 'jeu', 'heure', 'progression']);
+const IA_FAV = (IA_WEB ? ['web', 'internet', 'actus', 'fait'] : []).concat(['quoifaire', 'chercher', 'expliquer', 'calcul', 'blague', 'jeu', 'heure', 'progression']);
 function iaChooser(q) {
   const u = iaUnderstand(q), top = [];
   for (const o of u.list) if (o.g.s && IA_SKILLS[o.g.s] && !top.includes(o.g.s) && top.length < 4) top.push(o.g.s);
@@ -3531,6 +3600,8 @@ async function iaReply(t) {
   if (IA_WEB && ia.pending && ia.pending.ask === 'meteo') { ia.pending = null; const o = await iaMeteo({ text: 'météo à ' + t, raw: iaWords(t) }); return iaSay(o.t, o.a); }
   if (IA_WEB && ia.pending && ia.pending.ask === 'lien' && !/https?:\/\//i.test(t)) ia.pending = null;
   if (IA_WEB && /https?:\/\/\S/i.test(t) && !(ia.pending && (ia.pending.quiz || ia.pending.q))) { ia.pending = null; const o = await iaLink({ text: t }); return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: 'lien' } }, o.x || {})); }
+  if (IA_WEB && ia.pending && ia.pending.ask === 'web') { ia.pending = null; const o = await iaWebSearch({ text: t }); return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: 'web' } }, o.x || {})); }
+  if (IA_WEB && /\bgoogle\b/.test(low) && !(ia.pending && (ia.pending.quiz || ia.pending.q || ia.pending.game))) { ia.pending = null; const o = await iaWebSearch({ text: t }); return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: 'web' } }, o.x || {})); }
   if (IA_WEB && ia.pending && ia.pending.ask === 'internet') { ia.pending = null; const o = await iaWiki({ text: t, raw: iaWords(t) }); return iaSay(o.t, o.a, { q: t, g: { s: 'internet' } }); }
   if (ia.pending && ia.pending.ask === 'minuteur') { ia.pending = null; if (iaDur(low)) { const o = IA_SKILLS.minuteur[1]({ text: t, raw: iaWords(t) }, []); return iaSay(o.t, o.a); } }
   if (ia.pending && ia.pending.quiz) {
@@ -3569,7 +3640,7 @@ async function iaReply(t) {
   if (b && b.s >= .6 && !(IA_WEB && b.g.a != null && b.m && b.m.src !== 'web' && b.s < .85 && iaRoute(low)) && (!u.list[1] || b.s - u.list[1].s > .06 || iaKey(b.g) === iaKey(u.list[1].g))) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: b.s >= .8 ? 3 : 1 });
   if (IA_WEB) {
     const r = iaRoute(low) || (IA_FAITQ.some(([re]) => re.test(low)) && /\b(quand|ou|qui|quel|quelle|combien|date|population|capitale|metier|nationalite|superficie|monnaie|auteur|fondateur|developpeur|createur)\b/.test(low) ? [0, iaFact] : null);
-    if (r) { const o = await r[1]({ text: t, raw: u.raw }); return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: { [iaDefineAsk.name]: 'definir', [iaFerie.name]: 'ferie', [iaCrypto.name]: 'crypto', [iaDayAsk.name]: 'jour', [iaCommune.name]: 'commune', [iaFact.name]: 'fait', [iaRedditAsk.name]: 'reddit', [iaActus.name]: 'actus', [iaGorafi.name]: 'gorafi' }[r[1].name] }, fb: 1 }, o.x || {})); }
+    if (r) { const o = await r[1]({ text: t, raw: u.raw }); return iaSay(o.t, o.a, Object.assign({ q: t, g: { s: { [iaDefineAsk.name]: 'definir', [iaFerie.name]: 'ferie', [iaCrypto.name]: 'crypto', [iaDayAsk.name]: 'jour', [iaCommune.name]: 'commune', [iaFact.name]: 'fait', [iaRedditAsk.name]: 'reddit', [iaActus.name]: 'actus', [iaGorafi.name]: 'gorafi', [iaWebSearch.name]: 'web', [iaWiki.name]: 'internet' }[r[1].name] }, fb: 1 }, o.x || {})); }
   }
   if (b && b.s >= .3 && IA_WEB && b.g.a != null && /\?|\b(qui|quoi|quel|quelle|quels|quelles|comment|pourquoi|c est|qu est)\b/.test(low)) { const o = await iaWiki({ text: t, raw: u.raw }); if (!o.none) return iaSay('J’ai cherché sur internet.\n' + o.t, o.a, Object.assign({ q: t, g: { s: 'internet' }, fb: 1, self: 2 }, o.x || {})); }
   if (b && b.s >= .3) return iaSay('Tu veux dire : ' + iaLabel(b.g) + ' ?', [['yes', 'Oui', ''], ['no', 'Non, autre chose', '']], { q: t, g: b.g });
@@ -3602,6 +3673,7 @@ async function iaDo(k, a) {
   if (kind === 'quiz') { m.used = 1; push(iaQuizStart()); return; }
   if (kind === 'more') { m.full = 1; iaSave(); iaRender(); return; }
   if (kind === 'study') { m.used = 1; iaSelfStudy(20); return; }
+  if (kind === 'websearch') { m.a = m.a.filter(x => x !== a); const o = await iaWebSearch({ text: ref }); push(iaSay(o.t, o.a, o.x || {})); return; }
   if (kind === 'compare') { m.a = m.a.filter(x => x !== a); const o = await iaWiki({ text: ref, raw: iaWords(ref) }); push(iaSay('🔍 Pour comparer :\n' + o.t, o.a, o.x || {})); return; }
   if (kind === 'stopstudy') { if (ia.study) ia.study.stop = true; return; }
   if (kind === 'learnweb') { m.a = m.a.filter(x => x !== a); await iaLearn(m.q || ref.slice(0, 80), { a: 'D’après Wikipédia : ' + ref }); push(iaSay('🧠 Retenu. Je le saurai même sans internet.')); return; }
@@ -3629,7 +3701,7 @@ const iaSun = (size, think) => el('span', { class: 'sunw' + (think ? ' think' : 
 function iaFormat(t) {
   return String(t || '').split(/\n+/).map(line => /^- /.test(line) ? el('p', { class: 'li' }, line.slice(2)) : el('p', {}, line));
 }
-const IA_ONCE = new Set(['opt', 'teach', 'cancel', 'yes', 'no', 'forget', 'quiz', 'stopquiz', 'more', 'game', 'rps', 'endgame', 'learnweb', 'study']);
+const IA_ONCE = new Set(['websearch', 'opt', 'teach', 'cancel', 'yes', 'no', 'forget', 'quiz', 'stopquiz', 'more', 'game', 'rps', 'endgame', 'learnweb', 'study']);
 const IA_ICON = { show: '📍', open: '↗', tick: '✓', forget: '🗑', tour: '🧭' };
 const IA_SRC = { cours: 'au cours', auto: 'toute seule', entrainement: 'à l’entraînement' };
 function iaMsg(m, k, last) {
@@ -4745,7 +4817,7 @@ function boot(data) {
   initSync();
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).catch(() => {}); })
+Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).catch(() => {}); })
   .catch(err => { console.error(err); $('#loading').hidden = false; $('#loading').textContent = 'Les données de la carte ne se chargent pas. Vérifie ta connexion puis rouvre la page.'; });
 })();
 </script>
