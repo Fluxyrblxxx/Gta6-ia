@@ -509,6 +509,10 @@ a.ib.link{text-decoration:none}
 .msg.ai .mt p.src{font-size:12px;opacity:.6}
 .msg.ai .mt p.hd{margin-top:3px;font-weight:700;color:#ffd166}
 .msg.ai .act.note{opacity:.72;font-style:italic}
+.ia-llm .lvbar.llm{display:block;width:100%;height:8px;margin:6px 0}
+.ia-llm .ib.on{border-color:#ff9b3d}
+.ia-llm p.err{color:#ff8a8a}
+.ia-llm .ia-btns{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -2474,6 +2478,7 @@ function iaStudy(c) {
   if (!ia.courses.includes(c.v)) {
     ia.courses.push(c.v);
     if (c.v === 1) ia.log.push({ r: 'a', t: 'J’ai suivi mon premier cours : ' + c.ex.length + ' façons de demander les choses, que j’ai apprises.\nMaintenant j’apprends aussi toute seule :\n- je repère les mots-clés dans ce que vous me dites\n- je lis le site pour deviner de quoi tu parles\n- quand tu utilises une de mes réponses, je retiens ta phrase\n- je peux te demander de m’entraîner', a: [['quiz', '🎓 M’entraîner', '']] });
+    else if (c.v === 13) ia.log.push({ r: 'a', t: '🧠 Je peux avoir un vrai cerveau de langage maintenant : un petit modèle d’IA libre qui tourne dans ton téléphone, sans Claude et sans token. Avec lui, j’écris de vraies phrases.\nOuvre « Cerveau de langage » en haut de ma page pour l’activer (il se télécharge une seule fois, le Wi-Fi est conseillé).', a: [] });
     else if (c.v === 12) ia.log.push({ r: 'a', t: '🧠 Ma mémoire peut maintenant aller jusqu’à 1 million de choses (selon la place dans ton téléphone), et je demande au téléphone de la protéger pour qu’elle ne soit pas effacée.\n📦 J’ai de nouveaux paquets : montagnes, fleuves, grandes entreprises, livres, clubs de foot.\n🏆 Et des classements : « quelle est la plus haute montagne du monde ? », « le pays le plus peuplé ? ».', a: [['study', '📚 Apprendre toute seule', '']] });
     else if (c.v === 11) ia.log.push({ r: 'a', t: '🤔 Je sais raisonner maintenant avec ce que je sais :\n- comparer : « qui est né en premier, Victor Hugo ou Napoléon ? », « lequel est le plus peuplé entre la France et l’Allemagne ? »\n- calculer des âges et des durées : « quel âge avait Mozart à sa mort ? », « Minecraft est sorti il y a combien de temps ? »\nEt je lis encore plus vite : des paquets de Wikidata m’apprennent des milliers de faits d’un coup (pays, villes, jeux vidéo, films, gens connus, éléments chimiques).', a: [['study', '📚 Apprendre toute seule', '']] });
     else if (c.v === 10) ia.log.push({ r: 'a', t: '🗄️ Ma mémoire a deux étages maintenant :\n- en tête : les 30 000 choses les plus récentes, pour répondre tout de suite\n- mes archives : jusqu’à 300 000 choses, que je retrouve en un clin d’œil\nEt je lis bien plus vite : jusqu’à 100 pages par tour, pendant que je range les faits et les mots en même temps. Sur le Wi-Fi, j’apprends sans arrêt quand le site est ouvert (le turbo).', a: [['study', '📚 Apprendre toute seule', '']] });
@@ -4148,6 +4153,96 @@ async function iaStudyPack(paint) {
 /* the Wikidata labels she knows, kept between visits */
 function iaLblLoad() { if (IA_LBL.loaded) return; IA_LBL.loaded = 1; try { const o = JSON.parse(localStorage.getItem('gta100ialbl') || '{}'); for (const k in o) IA_LBL.set(k, o[k]); } catch (e) {} }
 function iaLblSave() { if (!IA_LBL.dirty) return; IA_LBL.dirty = 0; try { localStorage.setItem('gta100ialbl', JSON.stringify(Object.fromEntries([...IA_LBL].slice(-8000)))); } catch (e) {} }
+/* ---------- her language brain: a small open model in the phone (outside claude.ai only) ---------- */
+const IA_LLM_LIB = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
+const IA_LLMS = [['Qwen2.5-0.5B-Instruct-q4f16_1-MLC', 'Léger', 'environ 0,3 Go, pour tous les téléphones'], ['Qwen2.5-1.5B-Instruct-q4f16_1-MLC', 'Normal', 'environ 0,9 Go, conseillé'],
+  ['Qwen3-1.7B-q4f16_1-MLC', 'Plus malin', 'environ 1 Go, pour les téléphones récents']];
+const IA_LLM = { st: 'off', eng: null, p: 0, msg: '', busy: false, mid: '' };
+const iaLlmName = mid => { const x = IA_LLMS.find(m => m[0] === mid); return x ? x[1] + ' (' + mid.split('-').slice(0, 2).join(' ') + ')' : mid; };
+const iaLlmLib = () => iaLlmLib.p || (iaLlmLib.p = import(IA_LLM_LIB));
+async function iaLlmStart(auto) {
+  const W = iaW();
+  if (!IA_WEB || IA_LLM.st === 'loading' || IA_LLM.st === 'ready') return;
+  if (!navigator.gpu && !window.__foxLLM) { IA_LLM.st = 'nogpu'; iaLlmPaint(); return; }
+  const mid = W.llm || IA_LLMS[1][0];
+  IA_LLM.st = 'loading'; IA_LLM.p = 0; IA_LLM.msg = auto ? '⚙️ Je recharge mon cerveau de langage…' : '📥 Je prépare le téléchargement…'; iaLlmPaint();
+  try {
+    const cb = r => { IA_LLM.p = Math.max(0, Math.min(1, r.progress || 0)); const t = String(r.text || ''); IA_LLM.msg = /cache|loading|chargement|gpu|shader/i.test(t) && !/fetch/i.test(t) ? '⚙️ Je charge mon cerveau de langage…' : '📥 Téléchargement : ' + Math.round(IA_LLM.p * 100) + ' %' + (auto ? '' : ' (une seule fois)'); iaLlmPaint(); };
+    if (window.__foxLLM) IA_LLM.eng = await window.__foxLLM(mid, cb);
+    else {
+      const L = await iaLlmLib();
+      if (auto && L.hasModelInCache && !(await L.hasModelInCache(mid))) { IA_LLM.st = 'off'; IA_LLM.msg = 'Mon cerveau de langage n’est plus dans le téléphone : réactive-le pour le retélécharger.'; iaLlmPaint(); return; }
+      try { IA_LLM.eng = await L.CreateWebWorkerMLCEngine(new Worker('foxia-worker.js', { type: 'module' }), mid, { initProgressCallback: cb }); }
+      catch (e) { IA_LLM.eng = await L.CreateMLCEngine(mid, { initProgressCallback: cb }); }
+    }
+    IA_LLM.st = 'ready'; IA_LLM.mid = mid; W.llmOn = 1; W.llm = mid; iaWSave();
+  } catch (e) { IA_LLM.st = 'error'; IA_LLM.msg = String((e && e.message) || e).slice(0, 180); }
+  iaLlmPaint();
+}
+async function iaLlmStop(del) {
+  const W = iaW(), mid = IA_LLM.mid || W.llm || IA_LLMS[1][0];
+  try { if (IA_LLM.eng && IA_LLM.eng.unload) await IA_LLM.eng.unload(); } catch (e) {}
+  IA_LLM.eng = null; IA_LLM.st = 'off'; IA_LLM.msg = ''; W.llmOn = 0; iaWSave();
+  if (del && !window.__foxLLM) { try { const L = await iaLlmLib(); await L.deleteModelAllInfoInCache(mid); IA_LLM.msg = 'Supprimé du téléphone.'; } catch (e) {} }
+  iaLlmPaint();
+}
+function iaLlmCard() {
+  if (!IA_WEB) return null;
+  const W = iaW(), cur = W.llm || IA_LLMS[1][0], st = IA_LLM.st;
+  const btn = (t, f, cls) => el('button', { class: 'ib' + (cls ? ' ' + cls : ''), type: 'button', onclick: f }, t);
+  let body;
+  if (st === 'ready') body = [el('p', {}, '✅ Actif : ' + iaLlmName(IA_LLM.mid) + '. Je l’utilise pour écrire mes réponses. Mes outils exacts (site, calculs, faits…) restent les miens.'), el('div', { class: 'ia-btns' }, btn('Couper', () => iaLlmStop(false)), btn('Supprimer du téléphone', () => iaLlmStop(true), 'alt'))];
+  else if (st === 'loading') body = [el('p', {}, IA_LLM.msg), el('span', { class: 'lvbar llm', role: 'progressbar', 'aria-valuenow': Math.round(IA_LLM.p * 100), 'aria-valuemin': 0, 'aria-valuemax': 100 }, el('i', { style: 'width:' + Math.round(IA_LLM.p * 100) + '%' })), el('p', { class: 'sub' }, 'Reste sur cette page. Le Wi-Fi est conseillé.')];
+  else if (st === 'nogpu') body = [el('p', {}, '😕 Ton navigateur ne peut pas le faire tourner : il lui manque WebGPU. Essaie Chrome à jour sur un Android récent, ou Safari sur iPhone (iOS 26).')];
+  else body = [el('p', {}, 'Un petit modèle d’IA libre (Qwen) qui tourne dans ton téléphone, sans Claude et sans token. Avec lui, j’écris de vraies phrases et je comprends mieux. Il se télécharge une seule fois.'),
+    st === 'error' ? el('p', { class: 'err' }, 'Ça n’a pas marché : ' + IA_LLM.msg) : IA_LLM.msg ? el('p', { class: 'sub' }, IA_LLM.msg) : null,
+    el('div', { class: 'ia-btns' }, IA_LLMS.map(([mid, n, d]) => btn((mid === cur ? '● ' : '○ ') + n + ' : ' + d, () => { W.llm = mid; iaWSave(); iaLlmPaint(); }, mid === cur ? 'on' : 'alt'))),
+    el('div', { class: 'ia-btns' }, btn(st === 'error' ? 'Réessayer' : '🧠 Activer', () => iaLlmStart(false)))];
+  return el('details', { id: 'iaLlm', class: 'ia-brain ia-llm', open: st === 'loading' || ia.llmOpen, ontoggle: e => { ia.llmOpen = e.target.open; } },
+    el('summary', {}, el('span', { class: 'bt' }, '🧠 Cerveau de langage'), el('span', { class: 'sub' }, { ready: 'actif', loading: Math.round(IA_LLM.p * 100) + ' %', nogpu: 'impossible ici', error: 'erreur', off: 'éteint' }[st] || 'éteint')), body);
+}
+function iaLlmPaint() { const box = document.getElementById('iaLlm'); if (box && tab === 'ia') { const n = iaLlmCard(); if (n) box.replaceWith(n); } }
+/* which answers she lets her language brain write: not her exact tools */
+const IA_LLM_ASK = /\b(ecris|redige|invente|imagine|histoire|poeme|chanson|resume|explique|aide[- ]moi|conseille|conseil|ton avis|pourquoi|comment ca marche|que penses|raconte[- ]moi (une|un) (histoire|truc))\b/;
+function iaLlmWants(out, q) {
+  if (IA_LLM.st !== 'ready' || !out || out.e || out.study || out.quiz || ia.pending) return false;
+  const A = (out.a || []).map(a => a[0]);
+  if (A.includes('opt')) return true;
+  if (out.g && out.g.s === 'texte' && /^Je sais écrire à l’envers/.test(out.t || '')) return true;
+  if (IA_LLM_ASK.test(norm(q || '')) && !A.some(k => ['tick', 'show', 'open', 'tour', 'game', 'rps', 'quiz', 'stopquiz'].includes(k)) && !(out.g && ['minuteur', 'calcul', 'heure', 'hasard', 'jeu', 'quiz', 'cocher', 'meteo', 'change', 'crypto', 'raisonne'].includes(out.g.s))) return true;
+  if (A.some(k => ['tick', 'show', 'open', 'tour', 'game', 'rps', 'endgame', 'stopquiz', 'quiz', 'stopstudy', 'study', 'forget', 'teach', 'cancel', 'yes', 'no'].includes(k))) return false;
+  const sk = out.g && out.g.s;
+  if (sk) return ['internet', 'web', 'lien', 'traduire'].includes(sk);
+  if (out.g && out.g.a != null) return true;
+  if (out.recall || out.cold) return true;
+  return out.t === IA_NONET || /^Je n’ai rien trouvé/.test(out.t || '');
+}
+const IA_LLM_SYS = 'Tu es Foxia, une IA renarde gentille, curieuse et un peu taquine. Tu vis sur « GTA 6 · Mon 100 % », le site d’un joueur qui veut finir GTA 6 à 100 % sur Xbox, et tu tournes sur son téléphone. '
+  + 'Réponds toujours en français, simplement et court : 3 phrases au maximum, sauf si on te demande plus. Tutoie le joueur. '
+  + 'Si on te donne « ce que Foxia a trouvé », appuie-toi dessus et ne le contredis pas. Si tu ne sais pas, dis-le au lieu d’inventer. Pas de listes à rallonge.';
+async function iaLlmStream(q, draft, m) {
+  const ctx = draft.opt ? '' : String(draft.t || '').replace(/\n+/g, '\n').slice(0, 900);
+  const rc = IA_WEB ? iaRecall(q, false) : null, rcT = rc && !ctx.includes(rc.t.slice(0, 40)) ? rc.t.slice(0, 400) : '';
+  const hist = ia.log.slice(0, -1).filter(x => x.t && !x.study).slice(-4).map(x => ({ role: x.r === 'u' ? 'user' : 'assistant', content: String(x.t).slice(0, 300) }));
+  const user = (ctx || rcT ? 'Ce que Foxia a trouvé :\n' + [ctx, rcT].filter(Boolean).join('\n') + '\n\n' : '') + 'Message du joueur : ' + q;
+  const req = { messages: [{ role: 'system', content: IA_LLM_SYS }, ...hist, { role: 'user', content: user }], stream: true, max_tokens: 240, temperature: .6 };
+  if (/^Qwen3/.test(IA_LLM.mid)) req.extra_body = { enable_thinking: false };
+  IA_LLM.busy = true; let txt = '', last = 0;
+  try {
+    const it = await IA_LLM.eng.chat.completions.create(req);
+    for await (const ch of it) {
+      txt += (ch.choices && ch.choices[0] && ch.choices[0].delta && ch.choices[0].delta.content) || '';
+      const now = Date.now(); if (now - last > 90) { last = now; m.t = txt.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim() || '…'; iaPaintMsg(m); }
+    }
+    txt = txt.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+    if (!txt) throw new Error('vide');
+    const known = rcT || /D’après|Source|Wikipédia|Wikidata|sur tout le web|J’ai lu/.test(ctx);
+    m.t = txt + '\n(🧠 Écrit par mon cerveau de langage' + (known ? ', à partir de ce que j’avais trouvé.)' : ctx ? '.)' : ' : ça peut être faux.)');
+    m.raw = draft.t; m.rawA = draft.a || [];
+    m.a = (draft.opt ? [] : (draft.a || []).filter(a => a[0] === 'link' || a[0] === 'plus' || a[0] === 'ask' || a[0] === 'websearch' || a[0] === 'compare')).concat([['raw', '🔎 Voir ce que j’avais trouvé', '']]);
+  } catch (e) { Object.assign(m, draft); m.llm = 0; }
+  IA_LLM.busy = false;
+}
 /* ---- lui parler ---- */
 const iaSay = (t, a, extra) => Object.assign({ r: 'a', t, a: a || [] }, extra || {});
 async function iaRun(g, u, best) {
@@ -4260,13 +4355,19 @@ async function iaReply(t) {
 }
 async function iaSend(text) {
   const t = String(text != null ? text : ia.draft).trim();
-  if (!t || ia.thinking) return;
+  if (!t || ia.thinking || IA_LLM.busy) return;
   iaStart(); ia.draft = ''; ia.thinking = true;
   ia.log.push({ r: 'u', t }); iaRender(true);
   await new Promise(r => setTimeout(r, reduced.matches ? 60 : 420));
   let out;
   try { out = await iaReplyX(t); } catch (e) { out = iaSay('Je me suis embrouillée (' + ((e && e.message) || 'erreur') + '). Réessaie.', [], { e: 1 }); }
   if (out.subj) ia.ctx = { s: out.subj, d: Date.now() };
+  if (iaLlmWants(out, t)) {
+    const draft = Object.assign({}, out, { opt: (out.a || []).some(a => a[0] === 'opt') || !!(out.g && out.g.s === 'texte') }), m = Object.assign({}, out, { t: '…', a: [], llm: 1 });
+    ia.log.push(m); ia.thinking = false; iaRender(true);
+    await iaLlmStream(t, draft, m);
+    iaSave(); iaRender(true); return;
+  }
   ia.log.push(out); ia.thinking = false; iaSave(); iaRender(true);
 }
 /* a button under one of her answers */
@@ -4278,6 +4379,7 @@ async function iaDo(k, a) {
   if (kind === 'quiz') { m.used = 1; push(iaQuizStart()); return; }
   if (kind === 'more') { m.full = 1; iaSave(); iaRender(); return; }
   if (kind === 'study') { m.used = 1; iaSelfStudy(20); return; }
+  if (kind === 'raw') { if (m.raw != null) { const t0 = m.t; m.t = m.raw; m.raw = t0; m.showDraft = !m.showDraft; const keepA = m.a.filter(x => x[0] !== 'raw'); m.a = (m.rawA || []).concat([['raw', m.showDraft ? '🧠 Revoir la réponse écrite' : '🔎 Voir ce que j’avais trouvé', '']]); m.rawA = keepA; iaSave(); iaRender(); } return; }
   if (kind === 'ask') { iaSend(ref); return; }
   if (kind === 'plus') { m.a = m.a.filter(x => x !== a); const o = await iaMore({ s: ref }); if (o.subj) ia.ctx = { s: o.subj, d: Date.now() }; push(o); return; }
   if (kind === 'websearch') { m.a = m.a.filter(x => x !== a); const o = await iaWebSearch({ text: ref }); push(iaSay(o.t, o.a, o.x || {})); return; }
@@ -4330,6 +4432,7 @@ function iaMsg(m, k, last) {
       el('div', { class: 'mt' }, iaFormat(m.t)),
       btns.length ? el('div', { class: 'acts' + (choose ? ' grid' : '') }, btns.map(btn)) : null,
       (m.notes || []).map(n => el('span', { class: 'act note' }, n)),
+      m.llm && !m.raw && m.t === '…' ? el('span', { class: 'act' }, '🧠 J’écris…') : null,
       m.learned ? el('span', { class: 'act' }, '🧠 Retenu : la prochaine fois, je saurai.') : null,
       m.auto ? el('span', { class: 'act' }, '🧠 Tu as utilisé ma réponse : je retiens ta phrase toute seule.') : null,
       m.self && m.fb === 1 ? el('span', { class: 'act' }, m.self === 2 ? '🌐 Trouvé toute seule sur internet.' : '🔎 Deviné toute seule en lisant le site.') : null,
@@ -4359,6 +4462,7 @@ const IA_STARTERS = IA_WEB ? ['Je fais quoi maintenant ?', 'Météo à Paris', '
 const iaPrefill = t => () => { ia.draft = t; iaRender(true); const x = document.getElementById('iaIn'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } };
 function iaPanel() {
   iaStart(); requestAnimationFrame(iaTick);
+  if (IA_WEB && iaW().llmOn && IA_LLM.st === 'off' && !IA_LLM.tried) { IA_LLM.tried = 1; setTimeout(() => iaLlmStart(true), 1200); }
   if (IA_WEB && !ia.study && !ia.autoTried && Date.now() - iaW().last > 3 * 3600e3) { ia.autoTried = 1; setTimeout(() => { if (tab === 'ia') iaSelfStudy(5, true); }, 2500); }
   const mem = iaMem(), name = iaName(), L = iaLevel(), ta = el('textarea', { id: 'iaIn', rows: '1', placeholder: 'Écris à ' + name + '…', 'aria-label': 'Message pour ' + name, enterkeyhint: 'send',
     oninput: e => { ia.draft = e.target.value; iaGrow(e.target); },
@@ -4377,6 +4481,7 @@ function iaPanel() {
         el('div', { class: 'ia-lv' }, el('span', { class: 'lvn' }, 'Niveau ' + L.lv), el('span', { class: 'lvbar', role: 'img', 'aria-label': L.n + ' choses apprises sur ' + L.b + ' pour le niveau suivant' }, el('i', { style: 'width:' + Math.round(L.r * 100) + '%' })), el('span', { class: 'lvt' }, L.n + ' / ' + L.b))),
       el('span', { id: 'iaTimer', class: 'ia-timer', hidden: !ia.timers.length }),
       ia.log.length ? el('button', { id: 'iaNew', class: 'ib', type: 'button', onclick: () => { ia.log = []; ia.pending = null; iaSave(); iaRender(); } }, 'Nouvelle') : null),
+    iaLlmCard(),
     el('details', { id: 'iaMem', class: 'ia-brain', open: ia.memOpen, ontoggle: e => { ia.memOpen = e.target.open; } },
       el('summary', {}, el('span', { class: 'bt' }, '🧠 Son cerveau'), el('span', { class: 'sub' }, exAll.length + facts.length ? fmt(exAll.length + facts.length) + ' souvenirs' : 'vide')),
       el('p', { id: 'iaStatus', class: 'ia-st' }, iaStatus(mem)),
@@ -5434,7 +5539,7 @@ function boot(data) {
   initSync();
 }
 const load = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).then(() => IA_WEB ? load('cours8.json') : null).then(iaStudy).then(() => load('cours9.json')).then(iaStudy).then(() => IA_WEB ? load('cours10.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours11.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours12.json') : null).then(iaStudy).catch(() => {}); })
+Promise.all([load('data.json'), load('demarches.json'), load('succes.json')]).then(([d, m, a]) => { DM = m; AC = a; boot(d); load('cours.json').then(iaStudy).then(() => load('cours2.json')).then(iaStudy).then(() => IA_WEB ? load('cours3.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours4.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours5.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours6.json') : null).then(iaStudy).then(() => load('cours7.json')).then(iaStudy).then(() => IA_WEB ? load('cours8.json') : null).then(iaStudy).then(() => load('cours9.json')).then(iaStudy).then(() => IA_WEB ? load('cours10.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours11.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours12.json') : null).then(iaStudy).then(() => IA_WEB ? load('cours13.json') : null).then(iaStudy).catch(() => {}); })
   .catch(err => { console.error(err); $('#loading').hidden = false; $('#loading').textContent = 'Les données de la carte ne se chargent pas. Vérifie ta connexion puis rouvre la page.'; });
 })();
 </script>
