@@ -2834,6 +2834,7 @@ const IA_SKILLS = {
   chercher: ['🔎 Chercher dans le site', (u, rest) => {
     const [q, r] = iaFind(rest.join(' ') || u.raw.join(' '));
     if (!r.trouves) return { t: 'Je ne trouve rien pour « ' + q + ' » dans le site.' };
+    if (!iaWords(q).some(w => w.length > 2)) return { t: 'Tu cherches quoi sur la carte ? Dis-moi un nom 🔎' };
     const l = r.resultats.slice(0, 6);
     return { t: 'Pour « ' + q + ' », j’ai trouvé :\n' + iaLine(l, x => (x.fait ? '✓ ' : '') + x.nom + ' (' + x.type + (x.zone ? ', ' + x.zone : '') + ')' + (x.autres_endroits ? ', et ' + x.autres_endroits + ' autres endroits' : '')),
       a: l.slice(0, 4).map(x => ['show', x.nom, x.id]) };
@@ -4221,8 +4222,8 @@ function iaLlmWants(out, q) {
 const IA_LLM_SYS0 = 'Tu es Foxia, une IA renarde gentille, curieuse et un peu taquine. Tu vis sur « GTA 6 · Mon 100 % », le site d’un joueur qui veut finir GTA 6 à 100 % sur Xbox, et tu tournes sur son téléphone. '
   + 'Réponds toujours en français, simplement et court : 3 phrases au maximum, sauf si on te demande plus. Tutoie le joueur. '
   + 'Si on te donne « ce que Foxia a trouvé », appuie-toi dessus et ne le contredis pas. Si tu ne sais pas, dis-le au lieu d’inventer. Pas de listes à rallonge.';
-const IA_LLM_SYS = 'Tu es Foxia, une IA renarde qui vit sur « GTA 6 · Mon 100 % », le site d’un joueur qui veut finir GTA 6 à 100 % sur Xbox. Tu tournes sur son téléphone. '
-  + 'Tu parles comme une vraie personne : naturelle, chaleureuse, drôle, curieuse. Tu discutes de tout, pas seulement de GTA, et tu n’as pas besoin d’un but précis : réponds à ce qu’il dit, comme une amie. '
+const IA_LLM_SYS = 'Tu es Foxia, une IA renarde qui tourne sur le téléphone de ton ami. Tu n’es pas une assistante : tu es là pour discuter de tout, comme une vraie amie. '
+  + 'Tu parles comme une vraie personne : naturelle, chaleureuse, drôle, curieuse. Tu n’as pas besoin d’un but précis : réponds à ce qu’il dit. Ne propose pas d’aide, de tâches ou de choses à faire, et ne parle de GTA ou de son site que s’il en parle. '
   + 'Réponds en français familier mais correct, en 1 à 3 phrases, sans listes. Tutoie. Pose parfois une question pour relancer, sans en abuser. '
   + 'Si on te donne « ce que Foxia a trouvé », appuie-toi dessus et ne le contredis pas. Si tu ne connais pas un fait, dis-le au lieu d’inventer.';
 async function iaLlmStream(q, draft, m) {
@@ -4274,31 +4275,34 @@ const iaOne = l => l[iaRand(l.length)];
 const iaSaid = () => { const l = ia.log.filter(m => m.r === 'a'); return l.length ? norm(l[l.length - 1].t) : ''; };
 function iaChat(t) {
   const low = norm(t).replace(/[?!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim(), say = (l, a) => iaSay(iaOne(l), a || [], { chat: 1, q: t });
-  const ideas = [['opt', '🧭 Quoi faire sur GTA', 'quoifaire'], ['opt', '🎲 Un jeu', 'jeu'], ['opt', '😂 Une blague', 'blague']];
+  const ideas = [['opt', '🎲 Un jeu', 'jeu'], ['opt', '😂 Une blague', 'blague'], ['opt', '🎓 Un quiz', 'quiz']];
   if (!low) return say(['Oui ? 😄 Je t’écoute !', 'Présente ! 🦊 Dis-moi tout.']);
-  if (/^(salut|coucou|bonjour|bonsoir|hello|hey|hi|yo|wesh|rebonjour|re|slt|cc)( (tout le monde|a toi|toi|la team|ca dit quoi|ca dit))?$/.test(low)) return say(['Yo ! 🦊 Ça va ?', 'Salut ! Quoi de neuf ?', 'Coucou ! 😄 Tu fais quoi de beau ?', 'Wesh ! Bien ou quoi ?']);
-  if (/^((wesh|salut|coucou|yo|bonjour|hey) )?(ca va|comment ca va|comment tu vas|tu vas bien|ca va bien|la forme|bien ou quoi|bien ou bien|ca dit quoi|quoi de neuf|quoi de beau|bien)( et toi| toi)?$/.test(low)) {
-    const n = IA_WEB ? iaW().e.length : 0;
-    return say(['Ça va trop bien, et toi ? 😄', 'Tranquille ! ' + (n ? 'J’ai déjà ' + fmt(n) + ' choses en tête. ' : '') + 'Et toi, ça va ?', 'Grave bien ! Je viens d’apprendre plein de trucs. Et toi ?', 'Nickel 🦊 Et toi, ta partie avance ?']);
-  }
-  if (/^(ca va )?(pas (trop )?mal|plutot bien|ca peut aller|ca va aller|on fait aller)( et toi)?$/.test(low)) return say(['Cool ! 😄 Tu veux faire quoi ?', 'Ça va alors ! 🦊 On fait un truc ?'], ideas);
-  if (/^(et toi|toi|et vous)$/.test(low)) return say(['Moi ? Ça va super, j’apprends plein de trucs ! 🦊', 'Ça roule ! Toujours prête à t’aider.']);
-  if (/^(ca va|bien|tres bien|super|top|nickel|tranquille|trkl|oklm|au calme|grave|pas mal|ca roule|impec|parfait|ca va et toi|bien et toi|ca va bien|tranquille et toi|t inquiete|t’inquiete)( et toi)?$/.test(low)) return say(/et toi/.test(low) ? ['Ça va super, merci ! 😄 On fait quoi ?', 'Trop bien ! Moi aussi 🦊 Tu veux faire quoi ?'] : ['Cool ! 😎 On fait quoi ?', 'Trop bien ! Tu veux un truc à faire sur GTA, un jeu, ou on discute ?', 'Parfait ! 🦊'], ideas);
-  if (/\b(je sais pas|j sais pas|jsp|chais pas|sais pas) (trop |vraiment )?quoi (dire|te dire|repondre|raconter)\b|^(rien|bof rien|pas grand chose|rien de special|rien de ouf)$/.test(low)) return say(['Pas grave 😄 On peut juste papoter ! Tu fais quoi de beau là ?', 'T’inquiète, pas besoin d’avoir un sujet 🦊 Raconte-moi ta journée, ou on fait un jeu ?', 'Pas de souci ! Je te raconte un truc ou on joue ? 😄'], ideas);
-  if (/\b(pas (trop|tres|top|ouf|bien|fou)(?! mal)|bof|triste|deprime|degoute|fatigue|creve|naze|epuise|ennerve|enerve|vener|saoule|j en peux plus|marre|seul|seule|mal au)\b/.test(low) && !/\?/.test(t)) return say(['Oh… 😕 Qu’est-ce qui se passe ? Tu veux en parler ? Je suis là.', 'Mince 😟 Je suis là si tu veux en parler. Sinon je peux te changer les idées avec une blague ?'], [['opt', '😂 Une blague', 'blague'], ['opt', '🎲 Un jeu', 'jeu']]);
-  if (/\b(je m ennuie|jm ennuie|je m emmerde|j ai rien a faire|j sais pas quoi faire|je sais pas quoi faire|on fait quoi|tu proposes quoi)\b/.test(low)) return say(['On joue ? 🎲 Quiz, chifoumi ou devine mon nombre ? Ou je te trouve un truc à faire sur GTA.', 'Je peux te proposer un truc à faire sur GTA, te raconter une blague ou te faire un quiz !'], ideas.concat([['opt', '🎓 Un quiz', 'quiz']]));
+  if (/^(salut|coucou|bonjour|bonsoir|hello|hey|hi|yo|wesh|rebonjour|re|slt|cc)( (tout le monde|a toi|toi|la team|ca dit quoi|ca dit))?$/.test(low)) return say(['Yo ! 🦊 Ça va ?', 'Salut ! Quoi de neuf ?', 'Coucou ! 😄 Ça va ou quoi ?', 'Wesh ! Bien ou quoi ?']);
+  if (/^((wesh|salut|coucou|yo|bonjour|hey) )?(ca va|comment ca va|comment tu vas|tu vas bien|ca va bien|la forme|bien ou quoi|bien ou bien|ca dit quoi|quoi de neuf|quoi de beau|bien)( et toi| toi)?$/.test(low))
+    return say(['Ça va trop bien, et toi ? 😄', 'Tranquille ! Et toi, ça va ?', 'Grave bien ! Et toi ?', 'Nickel 🦊 Et toi, ta journée ?', 'Ça va, ça va 😄 Et toi, quoi de neuf ?']);
+  if (/^(ca va )?(pas (trop )?mal|plutot bien|ca peut aller|ca va aller|on fait aller)( et toi)?$/.test(low)) return say(/et toi/.test(low) ? ['Moi ça va bien ! 😄 Qu’est-ce qui se passe de ton côté ?', 'Ça va ! Et pourquoi « ça peut aller » ? Raconte 🦊'] : ['Ok 😄 Une journée tranquille alors ?', 'Ça va alors 🦊 T’as fait quoi aujourd’hui ?']);
+  if (/^(et toi|toi|et vous)$/.test(low)) return say(['Moi ? Ça va super ! 🦊', 'Ça roule ! Contente de te parler 😄', 'Tranquille, merci de demander 🦊']);
+  if (/^(ca va|bien|tres bien|super|top|nickel|tranquille|trkl|oklm|au calme|grave|pas mal|ca roule|impec|parfait|ca va et toi|bien et toi|ca va bien|tranquille et toi|t inquiete|t’inquiete)( et toi)?$/.test(low))
+    return say(/et toi/.test(low) ? ['Ça va super, merci ! 😄', 'Trop bien ! Moi aussi 🦊', 'Ça va ! Contente que ça aille 😄'] : ['Cool ! 😎', 'Trop bien ! 🦊', 'Parfait 😄', 'Stylé ! T’as fait quoi de beau aujourd’hui ?']);
+  if (/\b(je sais pas|j sais pas|jsp|chais pas|sais pas) (trop |vraiment )?quoi (dire|te dire|repondre|raconter)\b|^(rien|bof rien|pas grand chose|rien de special|rien de ouf)$/.test(low)) return say(['Pas grave 😄 On peut juste papoter ! Tu fais quoi de beau là ?', 'T’inquiète, pas besoin d’avoir un sujet 🦊 Raconte-moi ta journée.', 'Pas de souci ! Dis-moi juste ce qui te passe par la tête 😄']);
+  if (/\b(pas (trop|tres|top|ouf|bien|fou)(?! mal)|bof|triste|deprime|degoute|fatigue|creve|naze|epuise|ennerve|enerve|vener|saoule|j en peux plus|marre|seul|seule|mal au)\b/.test(low) && !/\?/.test(t)) return say(['Oh… 😕 Qu’est-ce qui se passe ? Je t’écoute.', 'Mince 😟 Tu veux en parler ? Je suis là.', 'Aïe… c’est quoi qui va pas ? 😕']);
+  if (/\b(je m ennuie|jm ennuie|je m emmerde|j ai rien a faire|j sais pas quoi faire|je sais pas quoi faire|on fait quoi|tu proposes quoi)\b/.test(low)) return say(['On joue à un truc ? 🎲 Ou on papote, comme tu veux 😄', 'Je peux te raconter une blague, te faire un quiz… ou on discute juste !'], ideas);
   if (/^(merci|merci beaucoup|merci bien|trop gentil|c est gentil|t es gentille|nickel merci|top merci|super merci)/.test(low)) return say(['Avec plaisir ! 🦊', 'De rien ! 😄', 'Quand tu veux !']);
   if (/^(mdr|ptdr|lol|xd|haha|hahaha|hihi|ahah|ahahah|jpp|ptdrr|mort de rire|trop drole|trop marrant)\b/.test(low)) return say(['😂 Content que ça te fasse rire !', 'Hihi 🦊', 'Je suis drôle, hein ? 😎']);
-  if (/\b(t es (trop )?(forte|fort|cool|geniale|genial|intelligente|la meilleure|belle|mignonne|drole|chou|incroyable)|je t aime|je t adore|t es la best|bravo|bien joue|trop bien|t es une boss)\b/.test(low)) return say(['Merci ! 🥰 C’est grâce à toi que j’apprends.', 'Oh, trop gentil ! 🦊', 'Toi aussi t’es un boss 😎']);
-  if (/\b(t es (nulle|nul|bete|conne|con|debile|idiote)|ta gueule|tg|ferme la|tu sers a rien|t es inutile|t es trop nulle)\b/.test(low)) return say(['Aïe 😢 Je fais de mon mieux ! Dis-moi ce qui n’allait pas, je retiendrai.', 'Ouch… J’apprends encore. Apprends-moi ce que tu voulais ?'], [['teach', '✍️ Je t’apprends quoi répondre', '']]);
-  if (/^(bye|ciao|a plus|a toute|a tout a l heure|au revoir|a demain|je go|je vais y aller|j y vais|tchao|salut a plus|bonne soiree|bonne journee)$/.test(low)) return say(['À plus ! 🦊 Bonne partie !', 'Ciao ! Reviens vite 😄', 'À la prochaine !']);
-  if (/^(bonne nuit|je vais dormir|je vais me coucher|dodo|je vais au lit)$/.test(low)) return say(['Bonne nuit ! 🌙 Pendant ce temps, je continue à apprendre.', 'Dors bien ! 🦊🌙']);
-  if (/^(tu fais quoi|tu fais quoi la|tu fais quoi de beau|tu fous quoi|t es la|tu es la|t es dispo|t es ou|tu dors)$/.test(low)) return say(['Je suis là ! 🦊 Je lisais des pages sur Wikipédia. Tu veux qu’on fasse quoi ?', 'Rien de spécial, j’apprends. Et toi ?', 'Je t’attendais ! 😄']);
-  if (/^(oui|ouais|ouai|ouep|yes|yep|ok|okay|okk|d accord|dac|vas y|go|carrement|grave|exact|voila)$/.test(low)) return say(/\?\s*$/.test(iaSaid()) || /\b(on fait quoi|tu veux)\b/.test(iaSaid()) ? ['Ok ! Choisis 👇', 'Vas-y, je te suis 👇'] : ['Ok 👍', 'Ça marche ! 🦊'], ideas);
-  if (/^(non|nan|nope|pas du tout|non merci|bof non)$/.test(low)) return say(['D’accord ! Dis-moi si tu as besoin 😉', 'Pas de souci !']);
-  if (/^(je sais pas|chais pas|aucune idee|j en sais rien)$/.test(low)) return say(['Pas grave ! Tu veux une idée ? 🦊'], ideas);
+  if (/\b(t es (trop )?(forte|fort|cool|geniale|genial|intelligente|la meilleure|belle|mignonne|drole|chou|incroyable)|je t aime|je t adore|t es la best|bravo|bien joue|trop bien|t es une boss)\b/.test(low)) return say(['Merci ! 🥰', 'Oh, trop gentil ! 🦊', 'Toi aussi t’es un boss 😎']);
+  if (/\b(t es (nulle|nul|bete|conne|con|debile|idiote)|ta gueule|tg|ferme la|tu sers a rien|t es inutile|t es trop nulle)\b/.test(low)) return say(['Aïe 😢 Je fais de mon mieux ! Qu’est-ce qui t’a pas plu ?', 'Ouch… J’apprends encore. Dis-moi ce que t’aurais voulu que je dise ?'], [['teach', '✍️ Je t’apprends quoi répondre', '']]);
+  if (/^(bye|ciao|a plus|a toute|a tout a l heure|au revoir|a demain|je go|je vais y aller|j y vais|tchao|salut a plus|bonne soiree|bonne journee)$/.test(low)) return say(['À plus ! 🦊', 'Ciao ! Reviens vite 😄', 'À la prochaine !']);
+  if (/^(bonne nuit|je vais dormir|je vais me coucher|dodo|je vais au lit)$/.test(low)) return say(['Bonne nuit ! 🌙 Dors bien.', 'Dors bien ! 🦊🌙', 'Bonne nuit, fais de beaux rêves 😴']);
+  if (/^(tu fais quoi|tu fais quoi la|tu fais quoi de beau|tu fous quoi|t es la|tu es la|t es dispo|t es ou|tu dors)$/.test(low)) return say(['Je suis là ! 🦊 Je lisais des trucs sur Wikipédia. Et toi ?', 'Rien de spécial, je traîne. Et toi ?', 'Je t’attendais ! 😄 Quoi de neuf ?']);
+  if (/^(oui|ouais|ouai|ouep|yes|yep|ok|okay|okk|d accord|dac|vas y|go|carrement|grave|exact|voila)$/.test(low)) return say(['Ok 👍', 'Ça marche ! 🦊', 'Grave 😄']);
+  if (/^(non|nan|nope|pas du tout|non merci|bof non)$/.test(low)) return say(['D’accord 😄', 'Pas de souci !', 'Ok, ok 🦊']);
+  if (/^(je sais pas|chais pas|aucune idee|j en sais rien)$/.test(low)) return say(['Pas grave 😄', 'Moi non plus, je t’avoue 🦊', 'T’inquiète, c’est pas grave !']);
   if (/^(ah|ah bon|ah ok|ok d accord|ah d accord|cool|stylé|style|wow|waouh|incroyable|ouf|trop stylé|serieux|vraiment|genre)$/.test(low)) return say(['Ouais ! 😄', 'Grave ! 🦊', 'Hé oui !']);
   if (/^(desole|dsl|pardon|excuse moi|excuse)$/.test(low)) return say(['T’inquiète, y’a pas de souci ! 😄']);
+  if (/^il (fait|faisait) (trop |tres |super |grave )?(beau|chaud|froid|moche|gris|bon|frais|doux)\b|^il (pleut|neige|pleuvait|neigeait|y a du (vent|soleil|brouillard))\b|^(quel|trop) (beau temps|temps de merde|temps pourri)/.test(low)) return say(/beau|chaud|bon|doux|soleil/.test(low) ? ['Profite ! ☀️ Tu sors un peu ?', 'Trop bien, le soleil ça fait du bien 😎', 'Ah, ça donne envie de sortir ☀️'] : ['Bof, le temps idéal pour rester au chaud 😄', 'Brr… reste au chaud 🧣', 'Ah, temps pourri… plaid et jeux vidéo alors 😄']);
+  if (/\b(j aime (bien |trop )?(parler|discuter|papoter) avec toi|t es (ma|mon) (pote|amie|ami|meilleure amie|bff)|tu es (ma|mon) (pote|amie|ami)|je t aime bien)\b/.test(low)) return say(['Moi aussi j’aime trop parler avec toi 🥰', 'Trop mignon 🦊 Moi aussi !', 'Ça me fait plaisir 😄 Moi aussi !']);
+  if (/^(raconte[- ]moi (un truc|quelque chose|une histoire)|dis[- ]moi un truc|parle[- ]moi|on parle|on discute|on papote|discute avec moi|parle avec moi)$/.test(low)) { const f = iaFunFact(''); return say(f ? ['Tiens, un truc que j’ai lu : ' + f + ' 🦊', 'Ok ! Tu savais que ' + f.replace(/^./, c => c.toLowerCase()) + ' 😄'] : ['Ok ! Raconte-moi ta journée d’abord 😄', 'Avec plaisir 🦊 Dis-moi ce qui te passe par la tête !']); }
+  if (/^(t as quel age|tu as quel age|quel age tu as|t as quel age toi)$/.test(low)) return say(['Je suis toute jeune ! Je suis née sur ton téléphone 🦊 Et toi ?', 'Quelques semaines, je crois 😄 Je grandis à chaque message.']);
   return null;
 }
 /* « j'aime les motos »: she answers and remembers */
@@ -4312,12 +4316,12 @@ async function iaLikes(t) {
 /* does the message look like a request for something, or just talk? */
 const iaAsks = low => IA_HELPQ.test(low) || /\?|^(cherche|trouve|montre|donne|ouvre|coche|lance|mets|calcule|traduis|explique|dis[- ]moi|c est quoi|qu est ce|qui|quoi|quel|quelle|quels|quelles|ou|quand|combien|comment|pourquoi|est ce que)\b/.test(low);
 function iaChatFallback(t) {
-  const n = (ia.fbn = (ia.fbn || 0) + 1), likes = iaLikesOf(), f = iaFunFact(t);
-  let txt = iaOne(['Ah ouais ? Raconte-moi plus 😄', 'Je vois 🦊 Et toi, t’en penses quoi ?', 'Intéressant ! Et après ?', 'Ah bon ? Dis-m’en plus !', 'Carrément 😄 Et sinon, ta journée ?', 'Hmm, je vois l’idée ! Continue 😄']);
+  const low = norm(t).replace(/[?!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim(), n = (ia.fbn = (ia.fbn || 0) + 1), likes = iaLikesOf(), f = iaFunFact(t);
+  if (iaAsks(low)) return iaSay(iaOne(['Bonne question 🤔 Honnêtement, j’en sais rien. Et toi, t’en penses quoi ?', 'Hmm, là tu me poses une colle 😅 Tu sais, toi ?', 'Aucune idée, je t’avoue 🦊 Si tu sais, apprends-le-moi !']) + (f ? '\nPar contre, j’ai lu que ' + f.replace(/^./, c => c.toLowerCase()) : ''), [['teach', '✍️ Je t’apprends la réponse', '']], { chat: 1, q: t });
+  let txt = iaBag('fb', ['Ah ouais ? Raconte-moi plus 😄', 'Je vois 🦊 Et toi, t’en penses quoi ?', 'Ah bon ? Dis-m’en plus !', 'Carrément 😄', 'Hmm, je vois l’idée ! Continue 😄', 'Ah ouais, grave 😄']);
   if (f && n % 2 === 0) txt = iaOne(['Ah, ça me fait penser : ' + f + ' 🦊', 'Tiens, j’ai lu que ' + f.replace(/^./, c => c.toLowerCase())]) + ' Et toi ?';
-  else if (likes.length && n % 4 === 0) { const l = likes[iaRand(likes.length)]; txt = iaOne(['Au fait, tu m’as dit que tu aimes ' + l + '. Raconte-moi un truc là-dessus !', 'Ça me fait penser : t’aimes ' + l + ', c’est ça ? 😄']); }
-  const a = n % 3 === 0 ? [['opt', '🧭 Quoi faire sur GTA', 'quoifaire'], ['opt', '🎲 Un jeu', 'jeu']] : [];
-  return iaSay(txt, a.concat([['teach', '✍️ Apprends-moi quoi répondre', '']]), { chat: 1, q: t });
+  else if (likes.length && n % 5 === 0) txt += ' Au fait, t’aimes toujours ' + likes[iaRand(likes.length)] + ' ? 😄';
+  return iaSay(txt, [], { chat: 1, q: t });
 }
 /* ---------- conversation: she answers what you say ---------- */
 /* « je m'ennuie trop » → « tu t'ennuies trop » */
@@ -4362,22 +4366,27 @@ function iaAboutMe(t) {
   if (m) { const parts = t.replace(/[?!.]+\s*$/, '').replace(/^.*?(préf[eè]res?|choisis|plut[oô]t)\s+/i, '').split(/\s+ou\s+/i); if (parts.length === 2) { const c = parts[iaRand(2)]; return say(['Je dirais ' + c + ' ! 🦊 Et toi ?', 'Dur… allez, ' + c + ' ! Tu aurais choisi quoi ?']); } }
   return null;
 }
+/* the site, only when you ask about it */
+const IA_SITE = new Set(['chercher', 'quoifaire', 'progression', 'manquables', 'mission', 'restants', 'cocher', 'bonus', 'argent', 'expliquer']);
+const IA_SITEW = /\b(site|carte|map|coche|cocher|cochez|coches|decoche|decocher|collection|collectionner|collectionnables?|succes|trophees?|missions?|chapitres?|progression|pourcentage|100 ?%|manquables?|restants?|il me reste|cachettes?|planques?|vehicules?|epaves?|signaux|tags?|bonus|feuille de route|quoi faire|je fais quoi|localise|gta|leonida|vice city|coffre|cle|cles)\b/;
+const iaSiteWant = low => IA_SITEW.test(low) || iaSiteHit(low) || /\b(cherche|chercher|trouve|trouver|ou est|ou sont|ou se trouve|ou se trouvent|montre|affiche|localise|c est quoi|explique)\b/.test(low) && iaWords(low).some(w => w.length > 3 && iaNames().has(w));
 /* what you tell her */
 const IA_HELPQ = /\b(bloque|bloquee|coince|coincee|galere|arrive pas|y arrive pas|trouve pas|cherche|besoin d aide|aide moi|sais pas (ou|comment))\b/;
 function iaConv(t, early, dry) {
   const low = norm(t).replace(/[?!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim(), R = iaReflect(t), say = (l, a) => iaSay(iaOne(l), a || [], { chat: 1, q: t });
   if (!/^(je|j|moi|mon|ma|mes|chui|jsuis)\b/.test(low) || low.split(' ').length < 2 || IA_HELPQ.test(low)) return null;
   if (early && (/\b(quoi|comment|combien|ou est|ou se)\b/.test(low) || /^(je|j) (vais|veux|voudrais|dois|compte|aimerais|peux|pourrais|cherche|mange|fais|bosse|travaille|rentre|sors|pars)\b/.test(low))) return null;
+  if (/^(mon|ma|mes) /.test(low) && low.split(' ').length < 4 && !/\b(est|sont|a|ont|fait|font|s appelle|s appellent)\b/.test(low)) return null;
   if (/^j (ai|avais) (enfin |deja |trop vite )?(fini|termine|reussi|eu|gagne|battu|debloque|chope|trouve|obtenu|recupere|depasse|complete|plie)\b/.test(low)) {
     const site = /\b(mission|succes|carte|objet|cachette|planque|collection|chapitre|histoire|gta|epave|signal|rhum|requin|peyote|photo|tag)\b/.test(low);
-    return say(['Bravo !! 🎉 ' + iaCap(R) + ' ! C’était dur ?', 'GG 😎 ' + iaCap(R) + ', stylé ! Ça t’a pris combien de temps ?', 'Trop fort ! ' + iaCap(R) + ' 🦊 Raconte !'], site ? [['opt', '✅ Le cocher sur le site', 'cocher']] : []);
+    return say(['Bravo !! 🎉 ' + iaCap(R) + ' ! C’était dur ?', 'GG 😎 ' + iaCap(R) + ', stylé ! Ça t’a pris combien de temps ?', 'Trop fort ! ' + iaCap(R) + ' 🦊 Raconte !']);
   }
   if (/^(je|j) (joue|suis en train de jouer|suis sur|lance|relance|commence|recommence|regarde|ecoute|lis)\b/.test(low)) {
     const x = t.replace(/^.*?\b(joue|jouer|sur|lance|relance|commence|recommence|regarde|écoute|ecoute|lis)\s+(à |a |au |aux |sur |une |un |la |le |les |l’|l')?/i, '').replace(/[?!.]+\s*$/, ''), f = iaFunFact(x);
-    return say(['Stylé ! ' + iaCap(R) + ' 🎮 Tu en es où ?', 'Trop bien ! T’aimes bien ?' + (f ? ' J’ai lu que ' + f.replace(/^./, c => c.toLowerCase()) : ''), 'Ah, ' + R + ' ! Ça se passe bien ? 😄'], /\bgta\b/.test(low) ? [['opt', '🧭 Quoi faire maintenant', 'quoifaire']] : []);
+    return say(['Stylé ! ' + iaCap(R) + ' 🎮 Tu en es où ?', 'Trop bien ! T’aimes bien ?' + (f ? ' J’ai lu que ' + f.replace(/^./, c => c.toLowerCase()) : ''), 'Ah, ' + R + ' ! Ça se passe bien ? 😄']);
   }
   if (/^(je|j|chui|jsuis) (suis|me sens|me trouve)\b/.test(low) || /^(chui|jsuis)\b/.test(low)) {
-    if (IA_DOWN.test(low) && !/\bpas (fatigue|triste|mal|seul|seule|stresse)/.test(low)) return say(['Oh… pourquoi ' + R + ' ? 😕', 'Mince 😟 Qu’est-ce qui se passe ? Je t’écoute.', 'Ça arrive… tu veux en parler, ou je te change les idées ?'], [['opt', '😂 Une blague', 'blague'], ['opt', '🎲 Un jeu', 'jeu']]);
+    if (IA_DOWN.test(low) && !/\bpas (fatigue|triste|mal|seul|seule|stresse)/.test(low)) return say(['Oh… pourquoi ' + R + ' ? 😕', 'Mince 😟 Qu’est-ce qui se passe ? Je t’écoute.', 'Ça arrive… tu veux en parler ?']);
     if (IA_HAPPY.test(low)) return say(['Trop bien ! 😄 Qu’est-ce qui te met de si bonne humeur ?', 'Yes ! Ça fait plaisir 🦊 Raconte !', 'Génial ! ' + iaCap(R) + ', j’adore 😎']);
     return say(['Ah ouais, ' + R + ' ? Raconte !', iaCap(R) + ', sérieux ? 😄', 'Ah, ' + R + ' ! Et ça te plaît ?']);
   }
@@ -4489,9 +4498,11 @@ async function iaReply(t) {
   const cv = iaConvert(t); if (cv) return iaSay(cv);
   const ca = iaCalc(t); if (ca) return iaSay(ca[0] + ' = ' + iaFmtN(ca[1]));
   if (IA_WEB) { const cu = iaCurParse(t); if (cu && (cu.two || /\d/.test(t) && /\b(en|vaut|combien)\b/.test(low))) { const o = await iaChange({ text: t }); return iaSay(o.t, o.a); } }
-  const u = iaUnderstand(t), b = u.list[0];
-  if (!(b && b.s >= .85 && b.m && b.m.src !== 'cours' && b.m.src !== 'web')) { const c = iaChat(t) || await iaLikes(t) || iaAboutMe(t) || (!iaAsks(low) && iaConv(t, true)); if (c) return c; }
-  if (b && b.s >= .6 && !(IA_WEB && b.g.a != null && b.m && b.s < .85 && iaRoute(low)) && (!u.list[1] || b.s - u.list[1].s > .06 || iaKey(b.g) === iaKey(u.list[1].g) || b.s >= .95)) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: b.s >= .8 ? 3 : 1 });
+  const u = iaUnderstand(t), sw = iaSiteWant(low);
+  if (!sw) u.list = u.list.filter(x => !(x.g && IA_SITE.has(x.g.s)));
+  const b = u.list[0];
+  if (!(b && b.s >= .85 && b.m && b.m.src !== 'cours' && b.m.src !== 'web' && b.g.a != null)) { const c = iaChat(t) || await iaLikes(t) || iaAboutMe(t) || (!iaAsks(low) && iaConv(t, true)); if (c) return c; }
+  if (b && b.s >= .6 && !(IA_WEB && b.g.a != null && b.m && b.s < .85 && iaRoute(low)) && (!u.list[1] || b.s - u.list[1].s > .06 || iaKey(b.g) === iaKey(u.list[1].g) || b.s >= .95)) return Object.assign(await iaRun(b.g, u, b), { q: t, g: b.g, fb: b.s >= .8 || !IA_SITE.has(b.g.s) ? 3 : 1 });
   if (!iaAsks(low) && !(b && b.s >= .6)) { const cv = iaConv(t); if (cv) return cv; }
   if (IA_WEB && !(b && b.s >= .6)) {
     const cf = await iaColdFind(t);
@@ -4503,17 +4514,17 @@ async function iaReply(t) {
   }
   if (IA_WEB && !(b && b.s >= .5)) { const rc = iaRecall(t, true); if (rc) return rc; }
   if (b && b.s >= .3 && IA_WEB && b.g.a != null && /\?|\b(qui|quoi|quel|quelle|quels|quelles|comment|pourquoi|c est|qu est)\b/.test(low)) { const o = await iaWiki({ text: t, raw: u.raw }); if (!o.none) return iaSay('J’ai cherché sur internet.\n' + o.t, o.a, Object.assign({ q: t, g: { s: 'internet' }, fb: 1, self: 2 }, o.x || {})); }
-  if (b && b.s >= .3 && iaAsks(low)) return iaSay('Tu veux dire : ' + iaLabel(b.g) + ' ?', [['yes', 'Oui', ''], ['no', 'Non, autre chose', '']], { q: t, g: b.g });
+  if (b && b.s >= .3 && iaAsks(low) && sw) return iaSay('Tu veux dire : ' + iaLabel(b.g) + ' ?', [['yes', 'Oui', ''], ['no', 'Non, autre chose', '']], { q: t, g: b.g });
   /* nothing learned looks like it: she reads the site to guess what the phrase is about */
   const names = u.raw.filter(w => w.length > 3 && iaNames().has(w));
-  if (names.length) { const [, r] = iaFind(names.join(' ')); if (r.trouves && r.trouves <= 15) { const g = { s: 'expliquer' }, o = IA_SKILLS.expliquer[1](u, names); return iaSay('Je n’ai pas encore appris cette phrase, mais j’ai lu le site. Tu parles de ça ?\n' + o.t, o.a, { q: t, g, fb: 1, self: 1 }); } }
+  if (names.length && sw) { const [, r] = iaFind(names.join(' ')); if (r.trouves && r.trouves <= 15) { const g = { s: 'expliquer' }, o = IA_SKILLS.expliquer[1](u, names); return iaSay('Je n’ai pas encore appris cette phrase, mais j’ai lu le site. Tu parles de ça ?\n' + o.t, o.a, { q: t, g, fb: 1, self: 1 }); } }
   if (IA_WEB && u.raw.length && /\?|\b(qui|quoi|quel|quelle|quels|quelles|comment|pourquoi|c est|qu est|definition|signifie)\b/.test(low)) {
     const o = await iaWiki({ text: t, raw: u.raw });
     if (o.none) { const rc = iaRecall(t, false); if (rc) return rc; }
     if (!o.none) return iaSay('Je ne l’avais pas encore appris, alors j’ai cherché sur internet.\n' + o.t, o.a, Object.assign({ q: t, g: { s: 'internet' }, fb: 1, self: 2 }, o.x || {}));
   }
   if (IA_WEB && u.raw.length > 1 && iaAsks(low)) iaQueue(u.raw.filter(w => w.length > 3).join(' '));
-  return iaAsks(low) ? iaChooser(t) : iaChatFallback(t);
+  return iaAsks(low) && sw ? iaChooser(t) : iaChatFallback(t);
 }
 async function iaSend(text) {
   const t = String(text != null ? text : ia.draft).trim();
@@ -4537,7 +4548,7 @@ async function iaDo(k, a) {
   const m = ia.log[k]; if (!m) return;
   const [kind, label, ref] = a, push = o => { ia.log.push(o); iaSave(); iaRender(true); };
   /* you used one of her answers: she keeps your phrase on her own */
-  if (['show', 'open', 'tour', 'tick'].includes(kind) && m.q && m.g && !m.auto && !m.learned && m.fb !== 0) { m.auto = 1; iaLearn(m.q, m.g, false, 'auto').then(() => iaSave()); }
+  if (['show', 'open', 'tour', 'tick'].includes(kind) && m.q && m.g && !m.auto && !m.learned && m.fb !== 0 && iaSiteWant(norm(m.q)) && !iaChat(m.q)) { m.auto = 1; iaLearn(m.q, m.g, false, 'auto').then(() => iaSave()); }
   if (kind === 'quiz') { m.used = 1; push(iaQuizStart()); return; }
   if (kind === 'more') { m.full = 1; iaSave(); iaRender(); return; }
   if (kind === 'study') { m.used = 1; iaSelfStudy(20); return; }
