@@ -2647,12 +2647,12 @@ const iaRest = (u, best) => { const known = new Set(best ? best.ws : []); return
 
 /* ---- ses mains : ce qu'elle sait faire sur le site ---- */
 const iaVocab = () => { if (!iaVocab.s) { const v = new Set(), add = t => norm(t).replace(/[^a-z0-9]+/g, ' ').split(' ').forEach(w => w.length > 1 && v.add(w));
-  items.forEach(i => add([i.n, i.a, catBy[i.c].n].join(' '))); [...D.side, ...D.secrets].forEach(m => add(m.n)); storyIds().forEach(m => add(m.name)); AC.groups.flatMap(g => g.l).forEach(a => add(a.n)); BONUS.forEach(b => add(b[2])); iaVocab.s = v; } return iaVocab.s; };
+  items.forEach(i => add([i.n, i.a, catBy[i.c].n, i.al || ''].join(' '))); [...D.side, ...D.secrets].forEach(m => add(m.n)); storyIds().forEach(m => add(m.name)); AC.groups.flatMap(g => g.l).forEach(a => add(a.n)); BONUS.forEach(b => add(b[2])); iaVocab.s = v; } return iaVocab.s; };
 /* the words of a phrase that name something of the site (« llorona », « boîtes jaunes », « Port Gellhorn ») */
 const iaNameSet = () => { if (!iaNameSet.s) { const v = new Set(iaNames()), add = t => norm(t).replace(/[^a-z0-9]+/g, ' ').split(' ').forEach(w => w.length > 2 && v.add(w)); iaZones().forEach(add); cats.forEach(c => add(c.n)); iaNameSet.s = v; } return iaNameSet.s; };
 const iaEntity = raw => { const c = raw.filter(w => w.length > 2); if (!c.length) return null; const [q, r] = iaFind(c.join(' ')); if (!r.trouves || r.trouves > 40) return null; const used = new Set(q.split(' ')); if (![...used].every(w => iaNameSet().has(w) || iaNameSet().has(w + 's'))) return null; return raw.some(w => !used.has(w)) ? used : null; };
 const iaNames = () => { if (!iaNames.s) { const v = new Set(), add = t => norm(t).replace(/[^a-z0-9]+/g, ' ').split(' ').forEach(w => w.length > 3 && v.add(w));
-  items.forEach(i => add(i.n)); [...D.side, ...D.secrets].forEach(m => add(m.n)); storyIds().forEach(m => add(m.name)); BONUS.forEach(b => add(b[2])); iaNames.s = v; } return iaNames.s; };
+  items.forEach(i => add(i.n + ' ' + (i.al || ''))); [...D.side, ...D.secrets].forEach(m => add(m.n)); storyIds().forEach(m => add(m.name)); BONUS.forEach(b => add(b[2])); iaNames.s = v; } return iaNames.s; };
 const iaInSite = w => iaVocab().has(w) || iaVocab().has(w + 's');
 /* the whole phrase first; if it finds nothing, leave out the word that gets in the way (« cherche », « trouve »…) */
 function iaFind(q) {
@@ -5674,7 +5674,7 @@ function boot(data) {
   D = data; cats = D.cats; catBy = Object.fromEntries(cats.map(c => [c.k, c]));
   const plain = (t, sep) => (t || '').split(' \u00b7 ').join(sep);
   for (const m of [...D.side, ...D.secrets]) { m.g = plain(m.g, ', '); m.d = plain(m.d, ', '); }
-  items = D.items.map(r => ({ id: r[0], c: cats[r[1]].k, n: plain(r[2], ' : '), s: plain(r[3], ', '), x: r[4], y: r[5], h: plain(r[6], ', '), p: r[7], a: r[8] }));
+  items = D.items.map(r => ({ id: r[0], c: cats[r[1]].k, n: plain(r[2], ' : '), s: plain(r[3], ', '), x: r[4], y: r[5], h: plain(r[6], ', '), p: r[7], a: r[8], al: (D.en || {})[r[0]] }));
   for (const i of items) { const r = i.c === 'cartes' ? spotCard(i.id) : null; if (!r) continue;
     const n = 'Carte « ' + r[2] + ' »', c = COLFR[r[3]];
     if (n !== i.n) i.al = i.n;
