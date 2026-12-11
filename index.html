@@ -2213,6 +2213,25 @@ const BONUS = [
      'Tu te réveilles au camp vers 9 h : ramasse le Hellspawn Comshot 12 posé contre le trône AVANT de partir.'],
     'Si tu meurs : tu te réveilles au camp. Va au trône en souche et choisis « Manger » pour réessayer tout de suite. Si tu quittes le camp, c’est annulé pour cette nuit.',
     'Fusil Hellspawn Comshot 12 (ne s’achète pas, il va dans ton casier d’armes), un haut, un tatouage. Tu peux aussi voler la camionnette Bravado Circles of Hell devant la maison.', null, [['La maison', 'easter-egg-005']], 'GTA 6 Circles of Hell Satan', '', 'environ +6 % de santé max (d’après GTABoss)'],
+  ['drogue', 'bp-drogue', 'La drogue expérimentale (base radar de Mill Station)', 's', 1,
+    'Base radar de Mill Station, à Grassrivers, au nord de Watson Bay (comté de Mariana). C’est une opération de gang : des criminels armés gardent le site.',
+    ['Dès le chapitre 1, en balade libre : il n’y a pas de mission à lancer. Prends des munitions, des soins et un gilet pare-balles, c’est très gardé.',
+     'Arrive par le nord. Monte sur la benne à côté du poste de garde abîmé, traverse son toit et redescends de l’autre côté.',
+     'Va au buggy noir garé à l’intérieur, monte l’échelle derrière lui jusqu’au toit du bâtiment principal et descends par la trappe ouverte : tu arrives dans la réserve.',
+     'Dans la réserve, la mallette posée sur l’étagère contient le fusil à pompe Hostile Super400 (un Super400 à lunette).',
+     'Passe les doubles portes à côté des étagères et tourne à droite : le coffre du bureau s’ouvre sans code.',
+     'Sors du bureau par l’autre porte. Dans la pièce d’angle, à côté du fauteuil de patient, prends la drogue expérimentale sur la petite table et utilise-la : ta santé max monte.',
+     'Avant de partir, remonte sur le toit : il y a un lance-grenades dans la petite cabane.'],
+    'Choisis bien qui la prend : la plupart des guides disent qu’il n’y en a qu’une (un guide dit que chaque perso peut avoir la sienne).',
+    'Le fusil Hostile Super400, un coffre plein d’argent, un lance-grenades et des pilules à revendre.', null, [['La base radar', 'gang-operation-041']], 'GTA 6 Mill Station Radar Base experimental drug', 'Le perso qui l’utilise.', ''],
+  ['gainz', 'bp-gainz', 'La piqûre de Nate (mission « Prise de masse »)', 's', 4,
+    'Pendant la mission de l’histoire « Prise de masse » (Making Gainz), à l’Ajax Gym de Vice Beach.',
+    ['Au chapitre 4, lance la mission « Prise de masse » avec Lucia : elle démarre au Stockyard, chez Raul.',
+     'Lucia s’entraîne à l’Ajax Gym avec Nate pour se rapprocher de la bande de Kordell.',
+     'Pendant l’entraînement, Nate lui propose une piqûre. Le choix par défaut est de refuser : appuie sur Y pour accepter.',
+     'Après la mission, la Force de Lucia peut monter jusqu’à 5 sur 5 au lieu de 4 : sa barre de vie max devient plus longue que celle de Jason. Regarde dans son appli Fitness.'],
+    'Manquable : le choix n’arrive qu’une fois, dans la mission. Refuser ne change rien à l’histoire, et certains guides disent que la mission débloque le niveau 5 même si tu refuses.',
+    'Lucia devient beaucoup plus musclée.', null, [['Ajax Gym', 'gym-001']], 'GTA 6 Making Gainz steroids choice', 'Lucia seulement.', 'la Force de Lucia à 5 sur 5 au lieu de 4'],
   ['flush', 'bp-flush', 'La chasse finale (« Stop! Don’t Flush »)', 'e', 1,
     'Une affiche #NOFLUSHERS dans des toilettes publiques, puis Frank’s Waffles (Tequesta) et la station d’épuration de Gloriana Key.',
     ['Trouve une affiche manuscrite avec un QR code et « #NOFLUSHERS ». Une seule suffit : toilettes hommes de Corsair Key (pointe nord), toilettes du camping de Watson Bay, ou toilettes femmes du NINE1NINE à Salton. Le bouton « Les affiches » les montre toutes.',
@@ -5063,8 +5082,9 @@ const ORGS = [
   ['Boone Speedway', 'Courses à élimination, au sud-ouest de Hamlet.'],
   ['Ambrosia Raceway', 'Courses de démolition, au nord d’Ambrosia.']
 ];
-const raceName = i => i.n.replace(/^Course : /, '');
-const isTrial = i => TRIALS[i.s + '|' + raceName(i)];
+const raceName = i => { const n = i.n.replace(/^Course : /, ''); return n.startsWith(i.s + ' - ') ? n.slice(i.s.length + 3) : n; };
+const raceKey = i => (D.rk || {})[i.id] || raceName(i);
+const isTrial = i => TRIALS[i.s + '|' + raceKey(i)];
 function raceRow(i, reqName, ids, extra) {
   return el('div', { class: 'row' + (found(i.id) ? ' done' : '') },
     checkBtn(i.id, (reqName.startsWith('Défis') ? 'Or : ' : 'Gagnée : ') + raceName(i), () => tickSync(reqName, ids, i.id)),
